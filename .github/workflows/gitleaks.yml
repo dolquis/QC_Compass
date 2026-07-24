@@ -1,0 +1,36 @@
+name: gitleaks
+
+# Secret scanning (AGENTS.md §6.1 step 2). Runs on every PR and on pushes to main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# On pull_request events the action lists PR commits via the API, which needs
+# pull-requests: read (default GITHUB_TOKEN does not grant it).
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Scan for secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Organization-owned repos additionally require a GITLEAKS_LICENSE secret;
+          # personal/public repos run without one.

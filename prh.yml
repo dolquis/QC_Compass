@@ -1,0 +1,32 @@
+# prh — project term normalization dictionary for QC Compass docs.
+#
+# Conservative starter set. Only multi-word / clearly-wrong spellings that will
+# NOT collide with code identifiers are listed, so linting the repo's own docs
+# does not produce false positives. Ratchet up per the japanese-tech-writing skill.
+version: 1
+rules:
+  - expected: QC Compass
+    patterns:
+      - QCCompass
+      - QCコンパス
+  - expected: IndexedDB
+    patterns:
+      - Indexed DB
+      - IndexedDb
+  - expected: Web Worker
+    patterns:
+      - WebWorker
+  - expected: TypeScript
+    patterns:
+      - Typescript
+      - type script
+  - expected: JavaScript
+    patterns:
+      - Javascript
+      - java script
+  - expected: Excel 分析ツール
+    patterns:
+      - Excel分析ツールパック
+  - expected: ゴールデンテスト
+    patterns:
+      - golden テスト

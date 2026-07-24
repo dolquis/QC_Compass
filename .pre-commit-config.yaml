@@ -1,0 +1,53 @@
+# Pre-commit hooks — automate the AGENTS.md §6.1 self-review gate before each
+# commit (secret scan, lint, format). Setup per host:
+#   uv tool install pre-commit   # or: pipx install pre-commit
+#   pre-commit install
+# In Claude Code on the web this is installed by .claude/hooks/session-start.sh.
+minimum_pre_commit_version: "3.5.0"
+
+# Note on vendored paths (origin: dolquis/agent-ops; not edited here — AGENTS.md §5):
+# docs/linear-conventions.md and .claude/skills/ .agents/skills/ are only excluded
+# from the *formatting* hooks below (trailing-whitespace / end-of-file-fixer) and,
+# via .textlintignore, from textlint. Secret/large-file hooks (detect-private-key,
+# gitleaks, check-added-large-files) intentionally run on ALL files, including
+# vendored ones, so a stray key or large blob is still caught locally.
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: '(^\.claude/skills/|^\.agents/skills/|^docs/linear-conventions\.md$|(^|/)pnpm-lock\.yaml$)'
+      - id: end-of-file-fixer
+        exclude: '(^\.claude/skills/|^\.agents/skills/|^docs/linear-conventions\.md$|(^|/)pnpm-lock\.yaml$)'
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-yaml
+      - id: check-json
+        exclude: '(^|/)tsconfig.*\.json$'
+      - id: check-toml
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Typo detection for code / English comments / identifiers (reads _typos.toml).
+  # Japanese prose is covered by textlint + prh below.
+  - repo: https://github.com/crate-ci/typos
+    rev: v1.29.4
+    hooks:
+      - id: typos
+
+  # Local hooks call the project's own toolchain (language: system), so they
+  # reuse the same configs/versions as CI. They require `pnpm install` done once.
+  - repo: local
+    hooks:
+      - id: textlint
+        name: textlint (docs)
+        entry: pnpm lint:docs
+        language: system
+        files: \.md$
+        pass_filenames: false

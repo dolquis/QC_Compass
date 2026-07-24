@@ -1,0 +1,87 @@
+name: CI
+
+# pnpm ワークスペースの lint / typecheck / test / validate:content。
+# Bootstrap 段階では apps/web / packages/* が未 scaffold のため、
+# 対象 package.json が無い間は dormant guard で緑にする（AGENTS.md §4）。
+# scaffold と同じ PR で本ワークフローの実行対象を有効化すること。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Workspace (lint / typecheck / test / validate:content)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # dormant guard: アプリ本体が scaffold されるまでは docs ツールのみで緑にする。
+      - name: Detect app workspace
+        id: detect
+        run: |
+          if [ -f apps/web/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::apps/web/package.json が存在しないため lint / typecheck / test をスキップします（bootstrap 段階）"
+          fi
+
+      - name: Lint
+        if: steps.detect.outputs.exists == 'true'
+        run: pnpm --filter ./apps/web... lint
+
+      - name: Typecheck
+        if: steps.detect.outputs.exists == 'true'
+        run: pnpm --filter ./apps/web... typecheck
+
+      - name: Unit tests (Vitest)
+        if: steps.detect.outputs.exists == 'true'
+        run: pnpm -r test
+
+      # 以降の 2 ゲートは CI 必須ゲート（技術仕様書 24.1: validate:content / test / test:numerical）。
+      # `pnpm -r test` はルート定義の test:numerical を呼ばないため、scaffold 済みなのに
+      # スクリプト未定義のまま CI が素通りしないよう、未定義自体をエラーにする
+      # （--if-present による silent pass を許さない）。scaffold PR はルート package.json に
+      # validate:content / test:numerical を必ず定義すること。
+
+      # コンテンツ品質ゲート（技術仕様書 7.5）。
+      - name: Validate content
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          if ! node -e "const s=require('./package.json').scripts||{};process.exit(s['validate:content']?0:1)"; then
+            echo "::error::apps/web が存在するのに root の validate:content スクリプトが未定義です（CI 必須ゲート。AGENTS.md §4.2）"
+            exit 1
+          fi
+          pnpm validate:content
+
+      # ゴールデンテスト（Excel / R / NIST 基準値。統計的正しさの唯一の防衛線。AGENTS.md §4.3）。
+      - name: Numerical golden tests
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          if ! node -e "const s=require('./package.json').scripts||{};process.exit(s['test:numerical']?0:1)"; then
+            echo "::error::apps/web が存在するのに root の test:numerical スクリプトが未定義です（CI 必須ゲート。AGENTS.md §4.3）"
+            exit 1
+          fi
+          pnpm test:numerical

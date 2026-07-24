@@ -1,0 +1,74 @@
+name: docs
+
+# Japanese documentation lint (textlint + prh). Runs on every PR and on demand.
+# main への push では再実行しない: PR で検証済みの内容の重複実行であり、required check と
+# ブランチ保護を前提にすると検出価値が無いため（フル実行が必要なときは workflow_dispatch）。
+# タイプミス検出（crate-ci/typos。英字コード・コメント・識別子が対象）も本ジョブに
+# 統合している（単独ランナー起動の分単位課金を避けるため）。
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint Japanese docs (textlint + prh) + spell check (typos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Detect changed docs の PR base との差分判定に必要。
+          fetch-depth: 0
+
+      # Node セットアップ不要のため checkout 直後に置く。
+      # typos は Markdown 以外（コード・コメント・識別子）も対象のため差分ゲートしない。
+      - name: Spell check (typos)
+        uses: crate-ci/typos@v1
+
+      # Markdown / textlint 設定に変更が無い PR では pnpm / Node セットアップと textlint を
+      # スキップして数秒で終える（private リポジトリの分数課金を抑える）。
+      # 削除（D）も検知対象に含める: lint 設定・lockfile の削除が素通りすると、後続の
+      # フル実行で初めて壊れるため。workflow_dispatch では差分判定をスキップし常にフル実行する。
+      - name: Detect changed docs
+        id: detect
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch origin "$BASE_REF" --depth=1
+          files=$(git diff --name-only --diff-filter=ACMRD "origin/$BASE_REF...HEAD" -- '*.md' '.textlintrc.json' 'prh.yml' 'package.json' 'pnpm-lock.yaml' '.github/workflows/docs.yml')
+          if [ -z "$files" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No docs-related changes; skipping pnpm/Node setup and textlint."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Changed docs-related files:"
+            echo "$files"
+          fi
+
+      - name: Setup pnpm
+        if: github.event_name != 'pull_request' || steps.detect.outputs.changed == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        if: github.event_name != 'pull_request' || steps.detect.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        if: github.event_name != 'pull_request' || steps.detect.outputs.changed == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: textlint
+        if: github.event_name != 'pull_request' || steps.detect.outputs.changed == 'true'
+        run: pnpm lint:docs
