@@ -1,0 +1,26 @@
+# typos（crate-ci/typos）設定 — コード・英語コメント・識別子のタイプミス検出。
+# 日本語文書は textlint + prh が担うため、typos は英字中心に効かせる。
+#
+# 誤検出しやすいプロジェクト固有語・technical term はここに許可登録する。
+
+[files]
+# 生成物・ベンダリング・ロックファイル・辞書自体は対象外。
+extend-exclude = [
+  "pnpm-lock.yaml",
+  "docs/linear-conventions.md",
+  ".claude/skills/**",
+  ".agents/skills/**",
+  "prh.yml",
+]
+
+[default.extend-words]
+# プロジェクト固有語・ライブラリ名など、辞書に無い正しい綴りを許可する。
+# 例: 実装フェーズでライブラリ名や専門用語が増えたらここへ追記する。
+# ECharts / Dexie / Comlink / stdlib は typos 標準辞書で誤検出しないため未登録。
+# 要件 ID 接頭辞（FR-SAV-*）— "SAVE" への誤修正を防ぐ。
+SAV = "SAV"
+# Excel 関数名。
+AVERAGEIFS = "AVERAGEIFS"
+
+[default.extend-identifiers]
+# 識別子として現れる固有名（誤検出回避）。

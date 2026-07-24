@@ -1,0 +1,7 @@
+# Vendored from origin (dolquis/agent-ops); not edited in this repo (AGENTS.md §5).
+docs/linear-conventions.md
+# Vendored shared skills (origin: dolquis/agent-ops); not edited here.
+.claude/skills/**
+.agents/skills/**
+# node_modules（textlint はワークスペース全体を glob するため明示除外）
+node_modules/**

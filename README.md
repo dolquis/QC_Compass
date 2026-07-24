@@ -1,1 +1,56 @@
-# QC_Compass
+# QC Compass — 現場の疑問から始める、触ってわかる品質分析百科
+
+品質管理・Excel 分析に関する現場の疑問を起点に、指標・グラフ・Excel 関数・分析手法を探し、
+インタラクティブな操作で意味・使い分け・弱点・組み合わせ方を学べる、完全ローカル動作の
+Web アプリケーション。
+
+> 相談する。動かす。疑う。組み合わせる。Excelへ持ち帰る。
+
+## 技術スタック（技術仕様書 3 章 / ADR-007・009）
+
+| 層 | 技術 |
+|---|---|
+| UI | React + TypeScript + Vite（`apps/web` — scaffold は別 Issue） |
+| 統計・QC 計算 | `packages/analysis-core`（React / DOM 非依存） |
+| コンテンツ検証 | `packages/content-schema`（Zod スキーマ・品質ゲート） |
+| 教材データ | `content/`（Markdown / JSON、ビルド時検証） |
+| 配布 | 静的ファイルのみ（ローカル起動 `127.0.0.1:4280` → 将来は静的ホスティング） |
+
+## リポジトリ構造
+
+```text
+apps/web/                React SPA（UI・Worker・検索。雛形）
+packages/analysis-core/  統計・QC 計算コア（雛形）
+packages/content-schema/ Zod スキーマ・コンテンツ検証（雛形）
+content/                 教材・百科の原稿データ
+tests/                   golden（基準値）・browser・visual・performance
+scripts/                 serve-local・ビルド・検証スクリプト
+docs/                    正典ドキュメント（企画・要件・技術仕様・トーン方針・決定ログ）
+```
+
+## 正典（Source of Truth）の分担
+
+| 領域 | 正典 |
+|---|---|
+| 進捗・状態・優先度・担当 | Linear（team Dev / project QC Compass / Interactive QC Analysis MVP） |
+| 要件・受入条件・未決事項 | [docs/project/requirements.md](docs/project/requirements.md) |
+| 技術構成・ADR・PoC 計画 | [docs/project/technical-spec.md](docs/project/technical-spec.md) |
+| 企画・サイト構成・ロードマップ定義 | [docs/project/proposal.md](docs/project/proposal.md) |
+| コンテンツのトーン・ユーモア規範 | [docs/project/tone-humor-policy.md](docs/project/tone-humor-policy.md) |
+| 人間判断ゲート | [docs/HUMAN_GATES.md](docs/HUMAN_GATES.md) |
+| エージェント運用 | [CLAUDE.md](CLAUDE.md)（設計・レビュー） / [AGENTS.md](AGENTS.md)（規約の正典） |
+
+## 開発セットアップ
+
+前提: Node.js 22+、pnpm 10+。
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lint:docs   # 日本語ドキュメント lint（textlint + prh）
+```
+
+アプリ本体のビルド・テストコマンドは実装フェーズで整備する（`AGENTS.md` §4.2）。
+
+## ライセンス
+
+未確定（[LICENSE](LICENSE) は PLACEHOLDER）。決定は [docs/decisions/](docs/decisions/) に記録する。

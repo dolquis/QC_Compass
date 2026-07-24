@@ -1,0 +1,40 @@
+# --- Node / pnpm ---
+node_modules/
+dist/
+.pnpm-store/
+*.tsbuildinfo
+coverage/
+
+# --- ビルド成果物 ---
+dist-desktop/
+dist-portable/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- IDE ---
+.vscode/
+.idea/
+*.iml
+
+# --- ローカルツール（コミット禁止） ---
+.codegraph/
+.serena/
+.context-mode/
+.ctx/
+.ruff_cache/
+
+# --- Secrets ---
+.env
+.env.*
+*.pem
+*.key
+
+# --- ログ・一時ファイル ---
+*.log
+tmp/
+
+# --- 業務由来データ（コミット禁止。サンプルは content/datasets/ に自作を置く） ---
+data/private/
