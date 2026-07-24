@@ -11,6 +11,8 @@ extend-exclude = [
   ".claude/skills/**",
   ".agents/skills/**",
   "prh.yml",
+  # ユーザー提供の基礎資料（原文のまま保全。表記の指摘は Linear 起票で扱う）
+  "docs/project/reference/qc-excel-analysis-methods.md",
 ]
 
 [default.extend-words]

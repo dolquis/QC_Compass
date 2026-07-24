@@ -44,7 +44,7 @@ status: "living"
 | DEV-620 | tracking | S0 Bootstrap の親（子 PR に集約） | — | In Progress |
 | DEV-622 | implementation | Bootstrap Draft PR（本 PR） | `claude/qc-compass-setup-plan-a1zh60` | In Review |
 | DEV-621 | review（recurring audit） | — | — | Backlog |
-| DEV-625 | Human Gate（基礎資料同梱の内容確認） | —（`Refs` のみ。auto-close 禁止） | — | Todo |
+| DEV-625 | Human Gate（基礎資料同梱の内容確認） | PR #1 に同梱 commit（`Refs` のみ。auto-close 禁止） | `claude/qc-compass-setup-plan-a1zh60` | Done（2026-07-24 オーナー提供・確認） |
 | DEV-626 | Human Gate（Linear 連携・ビュー・ブランチ保護） | —（`Refs` のみ。auto-close 禁止） | — | Todo |
 
 > 注: DEV-622 はセッション指定ブランチ `claude/qc-compass-setup-plan-a1zh60` を使用
