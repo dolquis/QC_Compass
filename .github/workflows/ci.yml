@@ -60,12 +60,28 @@ jobs:
         if: steps.detect.outputs.exists == 'true'
         run: pnpm -r test
 
-      # コンテンツ品質ゲート（技術仕様書 7.5）。scripts/validate-content 実体化後に有効になる。
+      # 以降の 2 ゲートは CI 必須ゲート（技術仕様書 24.1: validate:content / test / test:numerical）。
+      # `pnpm -r test` はルート定義の test:numerical を呼ばないため、scaffold 済みなのに
+      # スクリプト未定義のまま CI が素通りしないよう、未定義自体をエラーにする
+      # （--if-present による silent pass を許さない）。scaffold PR はルート package.json に
+      # validate:content / test:numerical を必ず定義すること。
+
+      # コンテンツ品質ゲート（技術仕様書 7.5）。
       - name: Validate content
         if: steps.detect.outputs.exists == 'true'
         run: |
-          if pnpm run --if-present validate:content; then
-            echo "validate:content passed (or not yet defined)"
-          else
+          if ! node -e "const s=require('./package.json').scripts||{};process.exit(s['validate:content']?0:1)"; then
+            echo "::error::apps/web が存在するのに root の validate:content スクリプトが未定義です（CI 必須ゲート。AGENTS.md §4.2）"
             exit 1
           fi
+          pnpm validate:content
+
+      # ゴールデンテスト（Excel / R / NIST 基準値。統計的正しさの唯一の防衛線。AGENTS.md §4.3）。
+      - name: Numerical golden tests
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          if ! node -e "const s=require('./package.json').scripts||{};process.exit(s['test:numerical']?0:1)"; then
+            echo "::error::apps/web が存在するのに root の test:numerical スクリプトが未定義です（CI 必須ゲート。AGENTS.md §4.3）"
+            exit 1
+          fi
+          pnpm test:numerical
