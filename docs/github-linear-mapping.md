@@ -55,22 +55,29 @@ status: "living"
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
 | DEV-629 | tracking | —（子 PR に集約） | — | Todo |
-| DEV-623 | review（設計 spec 群 S0-D1〜D3） | — | — | Todo |
-| DEV-624 | implementation（実装群 S0-I1〜I6。codex 候補） | —（DEV-623 に blocked） | — | Backlog |
+| DEV-623 | review（S0-D1 データ契約 spec） | — | — | Todo |
+| DEV-645 | review（S0-D2 実行基盤 spec） | — | — | Todo |
+| DEV-646 | review（S0-D3 ゴールデンテスト基盤 spec） | —（DEV-623 に blocked） | — | Todo |
+| DEV-624 | implementation（S0-I1 scaffold。codex 候補） | —（DEV-645 に blocked） | — | Backlog |
+| DEV-648 | implementation（S0-I2 content-schema。codex 候補） | —（DEV-623 / DEV-624 に blocked） | — | Backlog |
+| DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | —（DEV-623 / DEV-646 / DEV-624 に blocked） | — | Backlog |
+| DEV-650 | implementation（S0-I4 serve-local。codex 候補） | —（DEV-645 / DEV-624 に blocked） | — | Backlog |
+| DEV-651 | implementation（S0-I5 UI シェルと教材画面。codex 候補） | —（DEV-648 / DEV-649 に blocked） | — | Backlog |
+| DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | —（DEV-650 / DEV-651 に blocked） | — | Backlog |
+| DEV-647 | Human Gate（S0-H2 PoC-1 実機判定） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
 
-> 注: DEV-623 と DEV-624 は本来 3 件 / 6 件へ分割する方針（オーナー承認 2026-07-24 提案・07-26 承認）だが、
-> Linear の無料プラン issue 上限により新規作成ができないため暫定で 1 件ずつにまとめている。
-> S0-H2（PoC-1 実機判定）も未起票で、DEV-629 本文の完了条件として保持している。
-> 上限解消後に 10 件へ切り出す。分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
-> この間は **1 Issue に対して複数の Draft PR** を出す運用とする（§1 の「1 Issue = 1 PR」からの意図的な逸脱）。
+> 注: 2026-07-26 に S0 縦切りを 10 Issue へ分割起票した（設計 3 / 実装 6 / 人間検証 1）。
+> 分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
+> 着手可能なのは依存を持たない DEV-623 と DEV-645 の 2 件。
 
 ### 2.3 S0 タスク分解（設計文書）
 
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
 | 未起票（DEV-620 配下の設計作業） | review（設計） | PR #2 `docs/design/task-breakdown.md`（merged） | `claude/project-task-organization-0qo1qj` | — |
-| 未起票（同上・追補） | review（設計） | PR #3 オーナー判断 3 件の反映 | `claude/project-task-organization-0qo1qj` | — |
+| 未起票（同上・追補） | review（設計） | PR #3 オーナー判断 3 件の反映（merged） | `claude/project-task-organization-0qo1qj` | — |
+| 未起票（同上・追補） | review（設計） | PR #4 S0 の 10 分割起票の反映 | `claude/project-task-organization-0qo1qj` | — |
 
-> 注: PR #2 / #3 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
+> 注: PR #2 / #3 / #4 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
 > （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。PR #2 本文の Human gate 3 点は
 > 2026-07-26 にオーナー回答済み（PoC-1 のゲート追加は不要、分割と起票は実施、OD-008 は AI 決定案＋承認）。
