@@ -56,3 +56,14 @@ status: "living"
 |---|---|---|---|---|
 | DEV-623 | review（設計 spec） | —（DEV-620 に blocked） | — | Todo |
 | DEV-624 | implementation（codex 候補） | —（DEV-623 に blocked） | — | Backlog |
+
+### 2.3 S0 タスク分解（設計文書）
+
+| Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
+|---|---|---|---|---|
+| 未起票（DEV-620 配下の設計作業） | review（設計） | PR #2 `docs/design/task-breakdown.md` | `claude/project-task-organization-0qo1qj` | — |
+
+> 注: PR #2 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
+> （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。対応する Linear Issue は未起票で、
+> PR #2 本文の Human gate 3 点（PoC-1 ゲート追加の可否、DEV-623 / DEV-624 の分割と起票の可否、
+> OD-008 の決定運用）へのオーナー回答後に起票する。
