@@ -54,16 +54,23 @@ status: "living"
 
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
-| DEV-623 | review（設計 spec） | —（DEV-620 に blocked） | — | Todo |
-| DEV-624 | implementation（codex 候補） | —（DEV-623 に blocked） | — | Backlog |
+| DEV-629 | tracking | —（子 PR に集約） | — | Todo |
+| DEV-623 | review（設計 spec 群 S0-D1〜D3） | — | — | Todo |
+| DEV-624 | implementation（実装群 S0-I1〜I6。codex 候補） | —（DEV-623 に blocked） | — | Backlog |
+
+> 注: DEV-623 と DEV-624 は本来 3 件 / 6 件へ分割する方針（オーナー承認 2026-07-24 提案・07-26 承認）だが、
+> Linear の無料プラン issue 上限により新規作成ができないため暫定で 1 件ずつにまとめている。
+> S0-H2（PoC-1 実機判定）も未起票で、DEV-629 本文の完了条件として保持している。
+> 上限解消後に 10 件へ切り出す。分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
+> この間は **1 Issue に対して複数の Draft PR** を出す運用とする（§1 の「1 Issue = 1 PR」からの意図的な逸脱）。
 
 ### 2.3 S0 タスク分解（設計文書）
 
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
-| 未起票（DEV-620 配下の設計作業） | review（設計） | PR #2 `docs/design/task-breakdown.md` | `claude/project-task-organization-0qo1qj` | — |
+| 未起票（DEV-620 配下の設計作業） | review（設計） | PR #2 `docs/design/task-breakdown.md`（merged） | `claude/project-task-organization-0qo1qj` | — |
+| 未起票（同上・追補） | review（設計） | PR #3 オーナー判断 3 件の反映 | `claude/project-task-organization-0qo1qj` | — |
 
-> 注: PR #2 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
-> （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。対応する Linear Issue は未起票で、
-> PR #2 本文の Human gate 3 点（PoC-1 ゲート追加の可否、DEV-623 / DEV-624 の分割と起票の可否、
-> OD-008 の決定運用）へのオーナー回答後に起票する。
+> 注: PR #2 / #3 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
+> （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。PR #2 本文の Human gate 3 点は
+> 2026-07-26 にオーナー回答済み（PoC-1 のゲート追加は不要、分割と起票は実施、OD-008 は AI 決定案＋承認）。
