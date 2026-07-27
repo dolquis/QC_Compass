@@ -61,10 +61,31 @@ def check_case(path: Path, validator: Draft202012Validator, problems: list[str])
         return case_id
 
     with csv_path.open(encoding="utf-8", newline="") as handle:
-        rows = list(csv.DictReader(handle))
+        reader = csv.DictReader(handle)
+        fieldnames = reader.fieldnames
+        rows = list(reader)
+
+    # spec 4.3 の D3-12。列の契約は見出し行で検査する。データ行から見ると、
+    # 行が 0 件のケース（desc-edge-empty）で検査そのものが飛ぶ。
     column = case.get("input", {}).get("column")
-    if rows and column not in rows[0]:
-        report(problems, case_id, f"input.csv に列 {column} が無い")
+    if not fieldnames:
+        report(problems, case_id, "input.csv に見出し行が無い")
+    else:
+        if len(fieldnames) < 2:
+            report(
+                problems,
+                case_id,
+                f"input.csv の列が {len(fieldnames)} 列しかない。2 列以上にする（spec 4.3 D3-12）",
+            )
+        if fieldnames[0] != "row_id":
+            report(
+                problems,
+                case_id,
+                f"input.csv の 1 列目が {fieldnames[0]!r}。row_id にする（spec 4.3 D3-12）",
+            )
+        if column not in fieldnames:
+            report(problems, case_id, f"input.csv に列 {column} が無い（見出し行: {fieldnames}）")
+
     declared = case.get("input", {}).get("rowCount")
     if declared != len(rows):
         report(problems, case_id, f"rowCount {declared} が input.csv の行数 {len(rows)} と一致しない")

@@ -8,6 +8,7 @@
 | パス | 内容 |
 |---|---|
 | `schema/golden-case.schema.json` | 期待値 JSON のスキーマ（JSON Schema 2020-12）。仕様上の正 |
+| `schema/examples/` | スキーマの正例。採取待ち（pending）と採取後（certified）の形 |
 | `sources/` | 取り込んだ外部データの来歴と利用条件 |
 | `tools/` | 期待値の導出と検査に使うスクリプト |
 | `descriptive/<case-id>/` | 記述統計のケース。`input.csv` と `expected.json` |
@@ -28,7 +29,8 @@ pnpm test:numerical      # ランナー（S0-I3 が実装する）
 
 ```bash
 pip install jsonschema
-python3 tools/validate_golden_cases.py
+python3 tools/validate_golden_cases.py       # 実データの検査
+python3 tools/check_schema_examples.py       # スキーマを変更したとき
 ```
 
 ランナーはディレクトリを走査するデータ駆動であり、ケースを増やしてもコードは変えない。
@@ -41,6 +43,8 @@ python3 tools/validate_golden_cases.py
 - ばらつきの統計量の許容誤差は、一律の値を置かず**実測から較正**する（spec 5.5.3）。
   Welford 法でも NumAcc4 では有効桁が 8 桁しか残らないため、1e-13 では正しい実装が落ちる。
 - 採取待ちのケースは `status: "pending"` と `resolvedBy`（Linear Issue）で先に置ける。
+  採る統計量は `kind: "pending"` の期待値として列挙し、値・許容誤差・出所は採取時に埋める。
+  引き渡しの前後の形は `schema/examples/` に固定してある。
 
 ## S0 分の再生成
 

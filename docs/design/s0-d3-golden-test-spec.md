@@ -1,6 +1,6 @@
 ---
 title: "ゴールデンテスト基盤 spec（S0-D3） — QC Compass"
-version: "0.1-draft"
+version: "0.2-draft"
 date: "2026-07-27"
 language: "ja-JP"
 status: "living"
@@ -105,12 +105,14 @@ NIST StRD はまさにその目的で NumAcc1 から NumAcc4 を用意してい�
 tests/golden/
 ├── README.md                       # 運用の入口。本書への参照と追加手順
 ├── schema/
-│   └── golden-case.schema.json     # 期待値 JSON のスキーマ（JSON Schema 2020-12）
+│   ├── golden-case.schema.json     # 期待値 JSON のスキーマ（JSON Schema 2020-12）
+│   └── examples/                   # スキーマの正例（引き渡しの前後の形）
 ├── sources/
 │   └── nist-strd-univariate.md     # 取り込んだ外部データの来歴と利用条件
 ├── tools/
 │   ├── derive_descriptive_expectations.py   # 期待値の導出
-│   └── validate_golden_cases.py             # 生成物の検査
+│   ├── validate_golden_cases.py             # 生成物の検査
+│   └── check_schema_examples.py             # スキーマの正例と負例の固定
 └── <group>/
     └── <case-id>/
         ├── input.csv               # 入力データ
@@ -139,6 +141,8 @@ S1 以降は `quantile/`、`capability/`、`regression/` を同じ構成で追�
 - **列は必ず 2 つ以上**とし、1 列目は `row_id` とする（D3-12）。
   単一列にすると、ファイル末尾の空行と「空セル 1 個の行」が区別できず、欠損の件数が
   ファイルの書き方に依存する。実際に本書の作業でこの取り違えが起きた。
+  この契約は `validate_golden_cases.py` が**見出し行**（`DictReader.fieldnames`）に対して
+  検査する。データ行から見ると、行が 0 件のケース（`desc-edge-empty`）で検査自体が飛ぶ。
 - 欠損は空セルで表す。`NA` や `-` などの文字列を欠損として扱わない。
   欠損の表現を入力側で解釈するのはデータ取り込み層（`DATA` ドメイン、S5-D1）の責務であり、
   計算コアの期待値はその手前で確定させる。
@@ -201,6 +205,9 @@ data-contract 6.2 の不変条件をそのまま写し、期待値の表し方�
 | 結果全体が無い | `result.kind = "value-omitted"` と `result.diagnostic`（severity は `error`） | `AnalysisResult.value` が省略される。`expectations` は空にする |
 | 個別の統計量が `null` | `expectations[].kind = "null"` と `diagnostic`（severity は `warning` か `info`） | 複合結果の当該フィールドだけが `null` になる |
 | 値がある | `expectations[].kind = "value"` | `expected` と `tolerance` を持つ |
+
+`expectations[].kind` にはこのほかに `pending`（採取待ち）があるが、これは結果の形ではなく
+採取の状態を表すものであり、`status: "pending"` のケースでのみ使う（5.6）。
 
 data-contract 6.2 は「`severity` が `error` の警告があるとき `value` は省略される」と
 「個別の統計量が定義されないときは `null` を入れる」を同時に述べている。
@@ -441,23 +448,60 @@ Python の `float` と JavaScript の `number` はいずれも IEEE 754 binary64
 
 期待値をまだ採取できていないケースを、先にコミットできるようにする（D3-08）。
 
+`pending` のケースは、**どの統計量を採るかだけを宣言し、値・許容誤差・出所を持たない**。
+
 ```jsonc
 {
   "status": "pending",
-  "resolvedBy": "DEV-XXX"
+  "resolvedBy": "DEV-XXX",
+  "target": "descriptive",
+  "input": { "file": "input.csv", "column": "value", "rowCount": 50 },
+  "conditions": {
+    "missingPolicy": "reject",
+    "definitionMode": "excel",
+    "excelVersion": "microsoft-365",
+    "parameters": { "p": 0.25 }
+  },
+  "dataProvenance": { /* 5.3.1 */ },
+  "expectations": [
+    { "statistic": "sample-stddev", "kind": "pending",
+      "note": "=STDEV.S(B2:B51) の表示を 15 桁で読み取る" }
+  ]
 }
 ```
 
 - ランナーは `pending` のケースを実行せず、実行後の要約に一覧として出す。
 - `resolvedBy` は必須とし、採取を担う Linear Issue を指す。
-  スキーマがこれを強制する。
   採取待ちのまま持ち主が消えると、テストの穴が誰にも見えないまま残るためである。
 - `pending` は終了コードに影響しない。
   影響させると、人間タスクの完了を待つ間 CI が赤のままになり、赤に慣れる副作用のほうが大きい。
+- `result` と `expectedWarnings` は持たない。
+  いずれも採取して初めて確定するため、持てるようにすると半端に埋まったケースが生まれる。
+- 逆に `certified` のケースは `result` と `expectedWarnings` を必須とし、
+  `kind: "pending"` の期待値を 1 件も含められない。
+  採取漏れのまま `status` だけを `certified` へ変える経路を塞ぐためである。
+
+採取する統計量を `expectations` に列挙させるのは、6.5 の被覆検査のためでもある。
+どの統計量が採取待ちなのかをケース側が宣言していないと、「`pending` のケースしか無い統計量」を
+被覆から外す判定ができない。
 
 この仕組みは S1-H1（分位数の Excel 実機採取）への引き渡しに使う。
-S1-D1 が入力 CSV と `conditions` だけを書いた `pending` ケースを置き、
-人間が `expected` と `origin`（`kind: "excel"`）を埋め、`status` を `certified` へ変える。
+S1-D1 が入力 CSV と `conditions`、および採取対象を書いた `pending` ケースを置き、
+人間が各 `expectations[]` を `kind: "value"` へ書き換えて `expected` と
+`origin`（`kind: "excel"`）を埋め、`result` と `expectedWarnings` を加えて
+`status` を `certified` へ変える。
+
+引き渡しの前後の形は、`tests/golden/schema/examples/` に正例として固定してある。
+
+| ファイル | 内容 |
+|---|---|
+| `pending-handoff.example.json` | S1-D1 が置く形 |
+| `certified-excel.example.json` | S1-H1 が埋めた後の形 |
+
+`tests/golden/tools/check_schema_examples.py` が、この 2 件が通ることと、
+そこへ加えた 17 通りの改変（`resolvedBy` 欠落、採取漏れのままの `certified` 化、
+`capturedBy` の詐称、許容誤差の下限違反など）がすべて失格することを検査する。
+スキーマが緩む方向へ変わったことを検出するための回帰試験である。
 
 ---
 
@@ -667,9 +711,12 @@ python3 tests/golden/tools/derive_descriptive_expectations.py /tmp/nist
 # 3. 生成物をスキーマと整合規則で検査する
 pip install jsonschema
 python3 tests/golden/tools/validate_golden_cases.py
+
+# 4. スキーマの正例 2 件と負例 17 件を検査する（スキーマを変更したとき）
+python3 tests/golden/tools/check_schema_examples.py
 ```
 
-2 と 3 は CI の必須ゲートに含めない。
+2 から 4 は CI の必須ゲートに含めない。
 Python と外部データの取得を CI へ持ち込むことになり、`AGENTS.md` §4 の
 コマンド体系（pnpm に閉じる）から外れるためである。
 生成物は成果物としてコミットし、CI が検査するのはランナー（`pnpm test:numerical`）が
@@ -791,3 +838,4 @@ data-contract に対する差分 3 件は 8 章に記録した。
 | 版 | 日付 | 主な変更 |
 |---|---|---|
 | 0.1-draft | 2026年7月27日 | 初版。`tests/golden/` の構成、期待値 JSON のスキーマ、出所の 4 系統、実測による許容誤差の較正、`test:numerical` ランナー仕様、S0 の期待値 16 ケース、data-contract への差分 3 件を確定 |
+| 0.2-draft | 2026年7月27日 | PR #8 のレビュー指摘 2 件（P2）を反映。5.6 に採取待ちの期待値（`kind: "pending"`）の形を定義し、`status` ごとに `result` / `expectedWarnings` / `resolvedBy` の要否を分けた。あわせて引き渡しの前後を `schema/examples/` の正例として固定し、負例 17 件と併せて `check_schema_examples.py` で回帰試験にした（4.1、5.6）。4.3 に、CSV の列契約を見出し行に対して検査する旨を明記（データ行から見ると 0 行のケースで検査が飛ぶ） |

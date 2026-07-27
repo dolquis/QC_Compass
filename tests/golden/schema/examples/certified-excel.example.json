@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "0",
+  "caseId": "quan-excel-quartile-inc",
+  "title": "QUARTILE.INC（Excel 互換定義）の第 1 四分位数",
+  "description": "pending-handoff.example.json を S1-H1 が実機 Excel で埋めた後の形",
+  "status": "certified",
+  "target": "descriptive",
+  "input": { "file": "input.csv", "column": "value", "rowCount": 50 },
+  "conditions": {
+    "missingPolicy": "reject",
+    "definitionMode": "excel",
+    "excelVersion": "microsoft-365",
+    "parameters": { "p": 0.25 }
+  },
+  "dataProvenance": {
+    "kind": "authored",
+    "author": "QC Compass（S1-D1）",
+    "retrievedAt": "2026-08-01",
+    "note": "分位数の定義差を出すために自作した。業務由来の実データを含まない"
+  },
+  "result": { "kind": "value-present" },
+  "expectations": [
+    {
+      "statistic": "sample-stddev",
+      "kind": "value",
+      "expected": "0.429123454003053",
+      "tolerance": { "kind": "relative", "value": 1e-13 },
+      "origin": {
+        "kind": "excel",
+        "product": "Microsoft 365 Excel",
+        "version": "2405 (ビルド 16.0.17628.20164)",
+        "formula": "=STDEV.S(B2:B51)",
+        "capturedBy": "human",
+        "capturedAt": "2026-08-15",
+        "displayedDigits": 15
+      }
+    },
+    {
+      "statistic": "median",
+      "kind": "value",
+      "expected": "2.0018",
+      "tolerance": { "kind": "relative", "value": 1e-13 },
+      "origin": {
+        "kind": "excel",
+        "product": "Microsoft 365 Excel",
+        "version": "2405 (ビルド 16.0.17628.20164)",
+        "formula": "=MEDIAN(B2:B51)",
+        "capturedBy": "human",
+        "capturedAt": "2026-08-15",
+        "displayedDigits": 15
+      }
+    }
+  ],
+  "expectedWarnings": []
+}

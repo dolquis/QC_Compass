@@ -5,6 +5,7 @@
   "description": "tests/golden/**/expected.json の構造。仕様は docs/design/s0-d3-golden-test-spec.md（S0-D3）。",
   "type": "object",
   "additionalProperties": false,
+  "comment": "status ごとに要求が変わる。certified は result と expectedWarnings を必須とし、pending は resolvedBy を必須として両者を持たない（spec 5.6）。",
   "required": [
     "schemaVersion",
     "caseId",
@@ -14,9 +15,7 @@
     "input",
     "conditions",
     "dataProvenance",
-    "result",
-    "expectations",
-    "expectedWarnings"
+    "expectations"
   ],
   "properties": {
     "schemaVersion": { "const": "0" },
@@ -87,16 +86,57 @@
   },
   "allOf": [
     {
+      "comment": "pending は採取待ち。どの統計量を採るかだけを宣言し、値と出所は持たない。result と expectedWarnings も未確定であるため、半端に埋まった状態を許さない。",
       "if": { "properties": { "status": { "const": "pending" } }, "required": ["status"] },
-      "then": { "required": ["resolvedBy"] }
+      "then": {
+        "required": ["resolvedBy"],
+        "not": {
+          "anyOf": [{ "required": ["result"] }, { "required": ["expectedWarnings"] }]
+        },
+        "properties": {
+          "expectations": {
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/pendingExpectation" }
+          }
+        }
+      },
+      "else": {
+        "required": ["result", "expectedWarnings"],
+        "properties": {
+          "expectations": {
+            "items": {
+              "not": {
+                "properties": { "kind": { "const": "pending" } },
+                "required": ["kind"]
+              }
+            }
+          }
+        }
+      }
     },
     {
       "if": {
-        "properties": { "result": { "properties": { "kind": { "const": "value-omitted" } } } },
+        "properties": {
+          "result": {
+            "properties": { "kind": { "const": "value-omitted" } },
+            "required": ["kind"]
+          }
+        },
         "required": ["result"]
       },
-      "then": { "properties": { "expectations": { "maxItems": 0 } } },
-      "else": { "properties": { "expectations": { "minItems": 1 } } }
+      "then": { "properties": { "expectations": { "maxItems": 0 } } }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "properties": { "kind": { "const": "value-present" } },
+            "required": ["kind"]
+          }
+        },
+        "required": ["result"]
+      },
+      "then": { "properties": { "expectations": { "minItems": 1 } } }
     }
   ],
   "$defs": {
@@ -290,8 +330,24 @@
       },
       "dependentRequired": { "rejectedAlgorithm": ["rejectedLre"] }
     },
+    "pendingExpectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statistic", "kind"],
+      "description": "採取待ちの期待値。どの統計量を採るかだけを宣言し、値・許容誤差・出所は採取時に埋める（spec 5.6）。",
+      "properties": {
+        "statistic": { "$ref": "#/$defs/statisticKey" },
+        "kind": { "const": "pending" },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "採取する人への補足。読み取る桁数や手順など"
+        }
+      }
+    },
     "expectation": {
       "oneOf": [
+        { "$ref": "#/$defs/pendingExpectation" },
         {
           "type": "object",
           "additionalProperties": false,
