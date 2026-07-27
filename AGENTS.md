@@ -331,3 +331,37 @@ Bootstrap 段階では repo 同梱の MCP 設定を持たない（実装フェ�
 
 教材コンテンツの原稿（ネタ見出し・実況・警告文など）は、文章規範スキルより先に
 **`docs/project/tone-humor-policy.md` を正**とする（§7.1）。
+
+<!-- REPOSITORY_ONBOARDING_START -->
+## 初回オンボーディング情報
+
+- 実装は React 19、TypeScript 6、Vite 8、pnpm 10 のワークスペースで構成する。
+  ブラウザ側の入口は `apps/web/src/main.tsx` とする。
+- `apps/web` は UI、Worker、検索を担当し、`packages/analysis-core` は React と DOM に
+  依存しない計算コア、`packages/content-schema` は Zod による教材スキーマを担当する。
+  依存方向は `apps/web` → `packages/content-schema` → `packages/analysis-core` とする。
+- セットアップは `pnpm install --frozen-lockfile`、通常の検証は §4.1 の `pnpm lint`、
+  `pnpm typecheck`、`pnpm test`、`pnpm validate:content`、`pnpm test:numerical` を使う。
+  Markdown の変更では `pnpm lint:docs` も実行する。汎用の format スクリプトは存在せず、
+  Markdown の自動修正に限って `pnpm lint:docs:fix` を使う。
+- `pnpm build:desktop` は Vite 出力と `dist/desktop/VERSION.json` を生成する中間ビルドである。
+  `pnpm serve:local` は DEV-650 まで意図的に失敗する scaffold stub である。
+- タスク完了時は §6.1 と `pre-pr-self-review` に従い、`origin/main` との merge-base から
+  作業ツリーまでを確認する。統計計算では、実装前に出所と許容誤差を記録した
+  `tests/golden/` の期待値を用意する。
+
+### AI Tool Routing
+
+- Indexed source code の構造、処理フロー、呼び出し関係、変更影響範囲は、最初に
+  CodeGraph の `codegraph_explore` で調査する。
+- 正確なシンボル、参照元、診断、rename、symbol-level editing には Serena を使う。
+- 長いログ、多数ファイルの集計、複数コマンド、Web 取得、セッション再開には
+  Context-Mode を使う。
+- 小さな設定、ドキュメント、CodeGraph 対象外のファイルは Codex 標準ツールで直接扱ってよい。
+- CodeGraph の結果を、理由なく `grep` と大量の Read で全面再調査しない。
+  再開後はユーザーへ質問する前に Context-Mode のセッション履歴を検索する。
+
+`.codegraph/`、`.serena/`、`.context-mode/`、`.ctx/`、`node_modules/`、通常の `dist/` は
+ローカル生成物として Git 管理しない。オンボーディング用の設定やメモリにも、secret、
+個人情報、ユーザー固有の絶対パス、一時的なブランチ名や障害状況を保存しない。
+<!-- REPOSITORY_ONBOARDING_END -->
