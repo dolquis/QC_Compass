@@ -30,9 +30,8 @@
 
 ## 2. 開発状況
 
-- **S0 Project Bootstrap**（管制塔・repo 骨組み・CI）を進行中。`apps/web` /
-  `packages/*` は雛形のみで未 scaffold。実装は Linear Issue 起点で S0 縦切り
-  （教材「平均と中央値」1 本のエンドツーエンド）から着手する。
+- S0 は 3 パッケージの monorepo scaffold を基盤とし、実装は Linear Issue 起点で S0 縦切り
+  （教材「平均と中央値」1 本のエンドツーエンド）を小さな単位で進める。
 - ステージ定義は `docs/linear-conventions.md` §13（S0〜S8。正典文書のフェーズ /
   スプリントとの対応表あり）。達成状態は持たず、進捗の正典は Linear。
 
@@ -48,18 +47,25 @@
 
 ## 4. ビルド / テスト
 
-### 4.1 現在使えるコマンド（Bootstrap 段階）
+### 4.1 現在使えるコマンド
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm lint            # ESLint（依存方向の禁止を含む）
 pnpm lint:docs       # textlint（prh 用語統一辞書を含む）
 pnpm lint:docs:fix   # 自動修正
+pnpm typecheck       # 全 workspace の TypeScript 検査
+pnpm test            # 全 workspace の Vitest
+pnpm validate:content # scaffold ゲート（品質ゲート本体は S0-I2 で実装）
+pnpm test:numerical  # scaffold ゲート（ゴールデンテスト本体は S0-I3 で実装）
+pnpm build:desktop   # Vite app と VERSION.json の最小ビルド
+pnpm serve:local     # 127.0.0.1:4280 の Vite 開発サーバー
 ```
 
-### 4.2 実装フェーズで整備するコマンド（技術仕様書 21.1）
+### 4.2 S0 縦切りで段階的に実体化するコマンド（技術仕様書 21.1）
 
-S0 縦切り以降、次のコマンド群を段階的に実体化する（CI 必須ゲート化する際は本節と
-`.github/workflows/ci.yml` を同じ PR で更新する）。
+上記の scaffold ゲートを、各 Linear Issue の受入条件に従って実体化する。CI 必須ゲートを
+変更する際は本節と `.github/workflows/ci.yml` を同じ PR で更新する。
 
 ```bash
 pnpm validate:content   # コンテンツスキーマ検証・品質ゲート（7.5）
@@ -89,8 +95,8 @@ pnpm test:e2e           # Playwright E2E（Chrome / Edge 相当）
 
 ### CI（`.github/workflows/`）
 
-- `ci.yml` — pnpm ワークスペースの lint / typecheck / test / validate:content。
-  `apps/web/package.json` が無い間は dormant guard で緑（bootstrap 段階）。
+- `ci.yml` — pnpm ワークスペースの lint / typecheck / test / validate:content /
+  test:numerical。
 - `docs.yml` — textlint + prh、および typos（PR / 手動）。
 - `gitleaks.yml` — 秘密情報スキャン（PR / `main` への push）。
 

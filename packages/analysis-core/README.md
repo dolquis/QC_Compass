@@ -2,8 +2,8 @@
 
 React / DOM / ECharts に依存しない純粋な統計・QC 計算パッケージ（ADR-003、技術仕様書 9 章）。
 
-**未 scaffold**。API の骨格（`AnalysisResult` 型・構造化エラー・警告・Excel 互換
-オプション）は S0 縦切り設計（Linear DEV-623）で確定する。
+TypeScript / Vitest の scaffold を用意済み。API の骨格（`AnalysisResult` 型・構造化
+エラー・警告・Excel 互換オプション）は S0-I3 で実装する。
 
 制約（AGENTS.md §4.3 / §5）:
 
