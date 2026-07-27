@@ -1,6 +1,6 @@
 ---
 title: "データ契約 spec — コンテンツスキーマ v0 と AnalysisResult"
-version: "0.1-draft"
+version: "0.2-draft"
 date: "2026-07-27"
 language: "ja-JP"
 status: "living"
@@ -49,7 +49,8 @@ Zod スキーマは型定義から素直に導けるため本書には並記せ�
 この向きを逆にすると、統計コアがコンテンツの都合を知ることになり、ADR-003 の分離が崩れる。
 
 契約そのものの版は `analysis-core` が `DATA_CONTRACT_VERSION` として公開する。
-本書 0.1-draft に対応する値は `"0.1"` である。
+本書 0.1-draft と 0.2-draft に対応する値はいずれも `"0.1"` である。
+0.2-draft の変更は診断コードの追加と改称に限られ、型の形を変えていないためである。
 この値は計算結果のメタデータ、Worker のリクエスト封筒、将来のワークスペース JSON に記録し、契約の変更を検出できるようにする。
 
 ## 3. 共通の基礎型
@@ -915,6 +916,7 @@ export interface DiagnosticDefinition {
 | `EXPORT` | 書き出し | `apps/web` | S5-D3 |
 | `PORTABLE` | 携帯版 | `apps/web` | S7-D1 |
 | `APP` | アプリ全般 | `apps/web` | 本書（`APP-CONTRACT-001`）以降は各実装 Issue |
+| `GOLD` | ゴールデンテストのランナーと期待値データ | `tests/golden` | S0-D3 |
 
 コードの実体は所有パッケージのレジストリファイルに置く。
 本書は書式とドメインの割り当てだけを定め、各コードの定義は所有側の spec と実装が持つ。
@@ -929,13 +931,27 @@ export interface DiagnosticDefinition {
 | `STAT-INPUT-001` | error | 入力が空、または有効な値が 0 件 | 不要 |
 | `STAT-MISS-001` | error | 欠損を含むが `MissingPolicy` が `reject` である | 不要 |
 | `STAT-NUM-001` | error | 入力に非有限値（`NaN`、`Infinity`）が含まれる | 不要 |
-| `STAT-DF-001` | error | 自由度不足（標本分散に必要な 2 件を下回る） | 不要 |
-| `STAT-N-001` | warning | サンプル数が少ない | 必要 |
+| `STAT-DF-001` | error | 自由度不足（標本分散に必要な 2 件を下回る）。単独の呼び出しで結果を返せない | 不要 |
+| `STAT-DF-002` | warning | 自由度不足のため、複合結果の標本分散と標本標準偏差が `null`。ほかの統計量は算出した | 必要 |
+| `STAT-SIZE-001` | warning | サンプル数が少ない（S0 の閾値は 30 未満） | 必要 |
 | `STAT-CONST-001` | warning | 全要素が同一で、ばらつきが 0 である | 必要 |
 
 `STAT-DF-001` は技術仕様書 22.3 の既存コードであり、意味を変えずに S0 の適用範囲を与えた。
 
+`STAT-DF-002` は S0-D3（`docs/design/s0-d3-golden-test-spec.md` 8.1）で追加した。
+6.2 は「`severity` が `error` の警告があるとき `value` は省略される」を双条件として定めているため、
+標本が 1 点のときに `STAT-DF-001` を出すと、返せるはずの平均や中央値まで失われる。
+複合結果（6.7 の `DescriptiveSummary`）の一部だけが定義されない場合は本コードを使い、
+当該フィールドを `null` にする。
+
+`STAT-SIZE-001` は S0-D3（同 8.2）による改称である。
+旧称 `STAT-N-001` は `SUBJECT` が 1 文字であり、7.1 の書式に適合していなかった。
+閾値 30 は要件 13.2 の目安に基づく S0 の暫定値であり、S1-D1 が再検討する。
+
 `content-schema`（`CONTENT`）は 5.2 の表に挙げた 19 件と、例外登録の `CONTENT-EXC-001` / `CONTENT-EXC-002`（5.3）の計 21 件を定義する。
+
+ゴールデンテストのランナー（`GOLD`）が定義する 8 件は
+`docs/design/s0-d3-golden-test-spec.md` 6.6 にある。
 
 ### 7.4 診断情報の書き出し
 
@@ -1175,6 +1191,11 @@ Worker からの `canceled` 応答（9.3）は、対応するハンドルの `re
 - 定義差のある統計は `definitionMode` と `excelVersion` の組ごとに期待値を持つ（8.4）。
 - 6.2 の不変条件は、期待値の一致とは別の検査項目として扱う。
 
+S0-D3 は完了し、成果物は `docs/design/s0-d3-golden-test-spec.md` と
+`tests/golden/descriptive/` の 16 ケースである。
+本書に対する差分 3 件（`STAT-DF-002` の追加、`STAT-N-001` の改称、`GOLD` ドメインの追加）は
+同 spec 8 章に記録し、本書 7.2 と 7.3 へ反映済みである。
+
 ### 10.4 S0-I5（UI シェルと教材画面、DEV-651）
 
 - 統計計算の呼び出しは 9.1 の `AnalysisClient` を経由し、同期呼び出しを書かない。
@@ -1209,3 +1230,4 @@ Worker からの `canceled` 応答（9.3）は、対応するハンドルの `re
 | 版 | 日付 | 主な変更 |
 |---|---|---|
 | 0.1-draft | 2026年7月27日 | 初版。コンテンツスキーマ v0、品質ゲート 13 件の検査述語、`AnalysisResult<T>`、コード体系、Excel 互換モードの表現、Web Worker 境界の型を定義 |
+| 0.2-draft | 2026年7月27日 | S0-D3（DEV-646）の指摘 3 件を反映。7.3 へ `STAT-DF-002`（複合結果の一部だけが `null` になる場合の診断）を追加し、書式に適合していなかった `STAT-N-001` を `STAT-SIZE-001` へ改称して閾値 30 を暫定で明記。7.2 へ `GOLD` ドメインを追加 |

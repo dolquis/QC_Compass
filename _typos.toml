@@ -23,6 +23,9 @@ extend-exclude = [
 SAV = "SAV"
 # Excel 関数名。
 AVERAGEIFS = "AVERAGEIFS"
+# NIST StRD のデータセット名（tests/golden/sources/nist-strd-univariate.md）。
+Lew = "Lew"
+lew = "lew"
 
 [default.extend-identifiers]
 # 識別子として現れる固有名（誤検出回避）。

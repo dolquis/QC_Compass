@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0",
+  "caseId": "desc-edge-missing-reject",
+  "title": "欠損を拒否する",
+  "description": "同じ入力を missingPolicy = reject で計算し、全統計量を返さない",
+  "status": "certified",
+  "target": "descriptive",
+  "input": {
+    "file": "input.csv",
+    "column": "value",
+    "rowCount": 5
+  },
+  "conditions": {
+    "missingPolicy": "reject",
+    "definitionMode": "not-applicable",
+    "parameters": {}
+  },
+  "dataProvenance": {
+    "kind": "authored",
+    "author": "QC Compass（S0-D3）",
+    "retrievedAt": "2026-07-27",
+    "note": "境界条件を突くために自作した。業務由来の実データを含まない"
+  },
+  "result": {
+    "kind": "value-omitted",
+    "diagnostic": {
+      "code": "STAT-MISS-001",
+      "severity": "error"
+    }
+  },
+  "expectations": [],
+  "expectedWarnings": [
+    "STAT-MISS-001"
+  ]
+}

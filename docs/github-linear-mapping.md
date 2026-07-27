@@ -55,9 +55,9 @@ status: "living"
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
 | DEV-629 | tracking | —（子 PR に集約） | — | Todo |
-| DEV-623 | review（S0-D1 データ契約 spec） | — | — | Todo |
-| DEV-645 | review（S0-D2 実行基盤 spec） | PR: `docs/design/s0-d2-runtime-foundation-spec.md` + ADR-010 | `claude/dev-645-esu8vv` | In Review |
-| DEV-646 | review（S0-D3 ゴールデンテスト基盤 spec） | —（DEV-623 に blocked） | — | Todo |
+| DEV-623 | review（S0-D1 データ契約 spec） | PR #5 `docs/design/data-contract.md`（merged） | `claude/dev-623-*` | Done |
+| DEV-645 | review（S0-D2 実行基盤 spec） | PR #6 `docs/design/s0-d2-runtime-foundation-spec.md` + ADR-010（merged） | `claude/dev-645-esu8vv` | In Review |
+| DEV-646 | review（S0-D3 ゴールデンテスト基盤 spec） | PR #8 `docs/design/s0-d3-golden-test-spec.md` + `tests/golden/` 16 ケース | `claude/dev-646-dt1j33` | In Review |
 | DEV-624 | implementation（S0-I1 scaffold。codex 候補） | —（DEV-645 に blocked） | — | Backlog |
 | DEV-648 | implementation（S0-I2 content-schema。codex 候補） | —（DEV-623 / DEV-624 に blocked） | — | Backlog |
 | DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | —（DEV-623 / DEV-646 / DEV-624 に blocked） | — | Backlog |
@@ -74,6 +74,14 @@ status: "living"
 > （Linear 自動命名 `dolquis/dev-645-*` の例外として記録。`AGENTS.md` §6）。
 > 成果物は `docs/design/s0-d2-runtime-foundation-spec.md` と
 > `docs/decisions/2026-07-27-adr-hash-url-state.md`（ADR-010）。
+>
+> 注: DEV-646 もセッション指定ブランチ `claude/dev-646-dt1j33` を使用（同上の例外として記録）。
+> 成果物は `docs/design/s0-d3-golden-test-spec.md` と `tests/golden/`（期待値 16 ケース・
+> スキーマ・導出スクリプト）。同 PR で `docs/design/data-contract.md` を 0.2-draft へ更新した
+> （`STAT-DF-002` の追加、`STAT-N-001` → `STAT-SIZE-001` の改称、`GOLD` ドメインの追加）。
+>
+> 注: DEV-672（`docs/project/*` の pre-commit whitespace 整形債務）は、DEV-646 のセルフ
+> レビュー中に発見しスコープ外として起票した（`AGENTS.md` §6.1.1）。GitHub ミラーは持たない。
 
 ### 2.3 S0 タスク分解（設計文書）
 
