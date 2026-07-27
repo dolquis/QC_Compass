@@ -914,7 +914,7 @@ export interface DiagnosticDefinition {
 | `STORE` | IndexedDB、保存 | `apps/web` | S5-D2 |
 | `EXPORT` | 書き出し | `apps/web` | S5-D3 |
 | `PORTABLE` | 携帯版 | `apps/web` | S7-D1 |
-| `APP` | アプリ全般 | `apps/web` | S0-D2 |
+| `APP` | アプリ全般 | `apps/web` | 本書（`APP-CONTRACT-001`）以降は各実装 Issue |
 
 コードの実体は所有パッケージのレジストリファイルに置く。
 本書は書式とドメインの割り当てだけを定め、各コードの定義は所有側の spec と実装が持つ。
@@ -1112,8 +1112,8 @@ S0 で実装するのは `descriptive` だけであり、残りは列挙にだ�
 S1-D1 が分位数を記述統計へ加える時点で必須化し、そのとき 8.2 の「既定値を置かない」規則を適用する。
 
 `contractVersion` を封筒に入れるのは、ビルド更新の途中で古い Worker が残った場合に検出するためである。
-値が一致しないときは `failed` を返し、`APP` ドメインのコードで通知する。
-コードの定義は S0-D2 が扱う。
+値が一致しないときは `failed` を返し、`APP-CONTRACT-001`（error）で通知する。
+このコードは Worker 境界に固有であるため本書で定義し、実体は `apps/web` のレジストリへ置く。
 
 `status` が `failed` になるのは、計算の前提が崩れた場合ではなく、Worker 自体が処理を完了できなかった場合に限る。
 統計的に計算できない入力は `ok` で返し、`AnalysisResult` の `warnings` に `error` を載せる（6.2）。

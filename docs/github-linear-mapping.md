@@ -56,7 +56,7 @@ status: "living"
 |---|---|---|---|---|
 | DEV-629 | tracking | —（子 PR に集約） | — | Todo |
 | DEV-623 | review（S0-D1 データ契約 spec） | — | — | Todo |
-| DEV-645 | review（S0-D2 実行基盤 spec） | — | — | Todo |
+| DEV-645 | review（S0-D2 実行基盤 spec） | PR: `docs/design/s0-d2-runtime-foundation-spec.md` + ADR-010 | `claude/dev-645-esu8vv` | In Review |
 | DEV-646 | review（S0-D3 ゴールデンテスト基盤 spec） | —（DEV-623 に blocked） | — | Todo |
 | DEV-624 | implementation（S0-I1 scaffold。codex 候補） | —（DEV-645 に blocked） | — | Backlog |
 | DEV-648 | implementation（S0-I2 content-schema。codex 候補） | —（DEV-623 / DEV-624 に blocked） | — | Backlog |
@@ -69,6 +69,11 @@ status: "living"
 > 注: 2026-07-26 に S0 縦切りを 10 Issue へ分割起票した（設計 3 / 実装 6 / 人間検証 1）。
 > 分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
 > 着手可能なのは依存を持たない DEV-623 と DEV-645 の 2 件。
+>
+> 注: DEV-645 はセッション指定ブランチ `claude/dev-645-esu8vv` を使用
+> （Linear 自動命名 `dolquis/dev-645-*` の例外として記録。`AGENTS.md` §6）。
+> 成果物は `docs/design/s0-d2-runtime-foundation-spec.md` と
+> `docs/decisions/2026-07-27-adr-hash-url-state.md`（ADR-010）。
 
 ### 2.3 S0 タスク分解（設計文書）
 
