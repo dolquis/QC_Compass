@@ -3,9 +3,9 @@
 | 項目 | 内容 |
 |---|---|
 | 文書名 | QC Compass 技術仕様提案書 |
-| 版 | 1.1（改訂版） |
+| 版 | 1.2（改訂版） |
 | 作成日 | 2026年7月23日 |
-| 改訂日 | 2026年7月24日 |
+| 改訂日 | 2026年7月27日 |
 | 対象 | ローカル動作するインタラクティブQC・Excel分析Webアプリ |
 | 対象環境（フェーズ1） | Windows版Google Chrome / Microsoft Edge（最新版） |
 | 対象環境（フェーズ2） | iOS版Safari / Edge（検証実機：iPhone SE 第3世代、iPhone 16 Pro） |
@@ -1194,6 +1194,8 @@ pnpm package:release
 ```text
 dist/desktop/
 ├─ start-qc-compass.bat
+├─ server/
+│  └─ serve-local.mjs
 ├─ app/
 ├─ sample-data/
 ├─ LICENSES.html
@@ -1201,7 +1203,9 @@ dist/desktop/
 └─ README.html
 ```
 
-`app/`以下は静的ファイルのみで完結し、そのまま静的ホスティングへ配置できる。フェーズ3でEXEランチャーを採用する場合は、`QC-Compass.exe`を同梱物へ追加する。
+`app/`以下は静的ファイルのみで完結し、**静的ホスティングへ配置する単位は`app/`の中身だけ**とする。ローカル起動スクリプトは`app/`の外の`server/`へ同梱し、ZIP差し替えによる更新（FR-LOC-006）だけで起動手段がそろう状態にする。フェーズ3でEXEランチャーを採用する場合は、`QC-Compass.exe`を同梱物へ追加する。
+
+配布物のレイアウト、`build:desktop`の手順、ビルド後の検査項目は`docs/design/s0-d2-runtime-foundation-spec.md`（S0-D2 実行基盤spec）7章で確定している。
 
 ### 21.3 携帯版ビルド（フェーズ2）
 
@@ -1593,4 +1597,5 @@ iPhone（フェーズ2）
 | 0.9 | 2026年7月23日 | 初版（技術提案版） |
 | 1.0 | 2026年7月23日 | レビュー反映。配布形態を静的サイトファースト（ローカル/携帯版/ホスティングの三系統）へ再構成。リポジトリを3パッケージ構成へ簡略化し分離基準を追加。15章をNode製簡易起動＋フェーズ3のEXE検討案へ改訂。iOS対応をフェーズ2の二経路方針へ変更（Safari優先、実機SE第3世代/16 Pro）。PoC計画を再編（PoC-6社内配布検証を新設）。24章にAIエージェント開発プロセスと縦切りマイルストーンを新設。ADR-007〜009を追加。meta CSPの制約注記を追加 |
 | 1.1 | 2026年7月24日 | コンテンツトーン＆ユーモア方針書（版1.1）と整合。コンテンツスキーマへ`funTitle`（ネタ名）、`subtitle`、`humorLevel`（ネタ濃度0〜4）を追加。品質ゲートにネタ濃度超過・正式名未設定・許可外組織名の検査を追加。CLAUDE.md / AGENTS.mdの必須参照にトーン方針書を追加 |
+| 1.2 | 2026年7月27日 | S0-D2 実行基盤spec（Linear DEV-645）の確定内容を反映。21.2のPC版ビルドレイアウトへ`server/serve-local.mjs`を追加し、静的ホスティングへ配置する単位を`app/`の中身だけと明記。詳細仕様は`docs/design/s0-d2-runtime-foundation-spec.md`を参照 |
 
