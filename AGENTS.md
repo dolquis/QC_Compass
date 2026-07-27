@@ -58,8 +58,8 @@ pnpm typecheck       # 全 workspace の TypeScript 検査
 pnpm test            # 全 workspace の Vitest
 pnpm validate:content # scaffold ゲート（品質ゲート本体は S0-I2 で実装）
 pnpm test:numerical  # scaffold ゲート（ゴールデンテスト本体は S0-I3 で実装）
-pnpm build:desktop   # Vite app と VERSION.json の最小ビルド
-pnpm serve:local     # 127.0.0.1:4280 の Vite 開発サーバー
+pnpm build:desktop   # Vite app と VERSION.json の中間ビルド（配布物ではない）
+pnpm serve:local     # 未実装を明示して失敗する scaffold stub（S0-I4 / DEV-650）
 ```
 
 ### 4.2 S0 縦切りで段階的に実体化するコマンド（技術仕様書 21.1）

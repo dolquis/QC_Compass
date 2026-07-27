@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 import { getVersions } from "../../scripts/versions.mjs";
 
@@ -20,5 +20,9 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 4280,
     strictPort: true,
+  },
+  test: {
+    environment: "jsdom",
+    passWithNoTests: true,
   },
 });
