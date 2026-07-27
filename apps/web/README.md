@@ -3,10 +3,8 @@
 React + TypeScript + Vite の SPA 本体（UI シェル・ラボ・検索・Excel ガイド・Worker・
 保存形式を内包。技術仕様書 5〜6 章）。
 
-**未 scaffold**。scaffold の構成（Vite 設定・ディレクトリ・状態管理・CSP 前提）は
-S0 縦切り設計（Linear DEV-623）で spec を確定してから実装 Issue で行う。
-`package.json` を置くと CI（`.github/workflows/ci.yml`）の lint / typecheck / test が
-有効になる。
+Vite / Vitest / TypeScript の scaffold と、S0-D2 で定めた `src/` のディレクトリ構成を
+用意済み。UI シェルと教材画面は後続の S0-I5 で実装する。
 
 制約（AGENTS.md §5 / 技術仕様書 6.2）:
 
