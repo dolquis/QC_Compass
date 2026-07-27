@@ -1,0 +1,272 @@
+{
+  "schemaVersion": "0",
+  "caseId": "desc-nist-numacc4",
+  "title": "NIST StRD NumAcc4",
+  "description": "10000000.2 を中心に 0.1 だけ振れる 1001 点。平均と標準偏差の比は 1e8",
+  "status": "certified",
+  "target": "descriptive",
+  "input": {
+    "file": "input.csv",
+    "column": "value",
+    "rowCount": 1001
+  },
+  "conditions": {
+    "missingPolicy": "reject",
+    "definitionMode": "not-applicable",
+    "parameters": {}
+  },
+  "dataProvenance": {
+    "kind": "nist-strd",
+    "collection": "Univariate Summary Statistics",
+    "dataset": "NumAcc4",
+    "url": "https://www.itl.nist.gov/div898/strd/univ/data/NumAcc4.dat",
+    "retrievedAt": "2026-07-27",
+    "license": "米国政府の著作物であり、権利の主張はない（NIST StRD の利用条件）"
+  },
+  "result": {
+    "kind": "value-present"
+  },
+  "expectations": [
+    {
+      "statistic": "count",
+      "kind": "value",
+      "expected": "1001",
+      "tolerance": {
+        "kind": "absolute",
+        "value": 0
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      }
+    },
+    {
+      "statistic": "missing-count",
+      "kind": "value",
+      "expected": "0",
+      "tolerance": {
+        "kind": "absolute",
+        "value": 0
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の空セルを数えた"
+      }
+    },
+    {
+      "statistic": "sum",
+      "kind": "value",
+      "expected": "10010000200.2",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-13
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "neumaier-sum",
+        "referenceLre": null,
+        "rejectedAlgorithm": "naive-sum",
+        "rejectedLre": 14.01
+      }
+    },
+    {
+      "statistic": "mean",
+      "kind": "value",
+      "expected": "10000000.2",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-13
+      },
+      "origin": {
+        "kind": "nist-certified",
+        "dataset": "NumAcc4",
+        "statement": "Sample Mean ybar: 10000000.2"
+      },
+      "calibration": {
+        "referenceAlgorithm": "welford",
+        "referenceLre": 16.0,
+        "rejectedAlgorithm": "sum-of-squares",
+        "rejectedLre": 14.01
+      }
+    },
+    {
+      "statistic": "median",
+      "kind": "value",
+      "expected": "10000000.2",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-13
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "sort-and-select",
+        "referenceLre": null
+      }
+    },
+    {
+      "statistic": "min",
+      "kind": "value",
+      "expected": "10000000.1",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-13
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "scan",
+        "referenceLre": null
+      }
+    },
+    {
+      "statistic": "max",
+      "kind": "value",
+      "expected": "10000000.3",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-13
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "scan",
+        "referenceLre": null
+      }
+    },
+    {
+      "statistic": "range",
+      "kind": "value",
+      "expected": "0.2",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-07
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "max-minus-min",
+        "referenceLre": 8.25
+      }
+    },
+    {
+      "statistic": "sample-variance",
+      "kind": "value",
+      "expected": "0.01",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-06
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "welford",
+        "referenceLre": 7.95,
+        "rejectedAlgorithm": "sum-of-squares",
+        "rejectedLre": -2.3
+      }
+    },
+    {
+      "statistic": "population-variance",
+      "kind": "value",
+      "expected": "0.00999000999000999000999001",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-06
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から fractions.Fraction で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "welford",
+        "referenceLre": 7.95,
+        "rejectedAlgorithm": "sum-of-squares",
+        "rejectedLre": -2.3
+      }
+    },
+    {
+      "statistic": "sample-stddev",
+      "kind": "value",
+      "expected": "0.1",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-07
+      },
+      "origin": {
+        "kind": "nist-certified",
+        "dataset": "NumAcc4",
+        "statement": "Sample Standard Deviation (denom. = n-1) s: 0.1"
+      },
+      "calibration": {
+        "referenceAlgorithm": "welford",
+        "referenceLre": 8.25,
+        "rejectedAlgorithm": "sum-of-squares",
+        "rejectedLre": 0.0
+      }
+    },
+    {
+      "statistic": "population-stddev",
+      "kind": "value",
+      "expected": "0.09995003746877731916316267",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-07
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_descriptive_expectations.py",
+        "note": "入力 CSV の 10 進値から厳密な有理数の分散を求め、平方根を decimal の 60 桁精度で評価した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "welford",
+        "referenceLre": 8.25,
+        "rejectedAlgorithm": "sum-of-squares",
+        "rejectedLre": 0.0
+      }
+    }
+  ],
+  "expectedWarnings": []
+}

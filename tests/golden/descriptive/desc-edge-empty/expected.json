@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0",
+  "caseId": "desc-edge-empty",
+  "title": "有効な値が 0 件",
+  "description": "データ行が無い入力。全統計量を返さない",
+  "status": "certified",
+  "target": "descriptive",
+  "input": {
+    "file": "input.csv",
+    "column": "value",
+    "rowCount": 0
+  },
+  "conditions": {
+    "missingPolicy": "reject",
+    "definitionMode": "not-applicable",
+    "parameters": {}
+  },
+  "dataProvenance": {
+    "kind": "authored",
+    "author": "QC Compass（S0-D3）",
+    "retrievedAt": "2026-07-27",
+    "note": "境界条件を突くために自作した。業務由来の実データを含まない"
+  },
+  "result": {
+    "kind": "value-omitted",
+    "diagnostic": {
+      "code": "STAT-INPUT-001",
+      "severity": "error"
+    }
+  },
+  "expectations": [],
+  "expectedWarnings": [
+    "STAT-INPUT-001"
+  ]
+}

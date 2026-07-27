@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qc-compass.local/schema/golden-case-0.json",
+  "title": "QC Compass ゴールデンテストケース v0",
+  "description": "tests/golden/**/expected.json の構造。仕様は docs/design/s0-d3-golden-test-spec.md（S0-D3）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "caseId",
+    "title",
+    "status",
+    "target",
+    "input",
+    "conditions",
+    "dataProvenance",
+    "result",
+    "expectations",
+    "expectedWarnings"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "0" },
+    "caseId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "ケース ID。所属ディレクトリ名と一致させる"
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": ["certified", "pending"],
+      "description": "pending は期待値の採取待ち。ランナーは実行せず一覧へ出す"
+    },
+    "resolvedBy": {
+      "type": "string",
+      "pattern": "^DEV-[0-9]+$",
+      "description": "status が pending のとき、採取を担う Linear Issue"
+    },
+    "target": {
+      "enum": ["descriptive"],
+      "description": "検査対象の analysis-core API。S0 は descriptive のみ"
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "column", "rowCount"],
+      "properties": {
+        "file": { "const": "input.csv" },
+        "column": { "type": "string", "minLength": 1 },
+        "rowCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "見出し行を除くデータ行数。空セルを含む"
+        }
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["missingPolicy", "definitionMode", "parameters"],
+      "properties": {
+        "missingPolicy": { "enum": ["reject", "omit", "pairwise", "listwise"] },
+        "definitionMode": { "enum": ["general", "excel", "not-applicable"] },
+        "excelVersion": { "enum": ["excel-2016", "microsoft-365"] },
+        "parameters": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "definitionMode": { "const": "excel" } }, "required": ["definitionMode"] },
+          "then": { "required": ["excelVersion"] },
+          "else": { "not": { "required": ["excelVersion"] } }
+        }
+      ]
+    },
+    "dataProvenance": { "$ref": "#/$defs/dataProvenance" },
+    "result": { "$ref": "#/$defs/result" },
+    "expectations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/expectation" }
+    },
+    "expectedWarnings": {
+      "type": "array",
+      "description": "結果に現れる診断コードの完全な集合。昇順で重複を持たない",
+      "items": { "$ref": "#/$defs/diagnosticCode" },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "pending" } }, "required": ["status"] },
+      "then": { "required": ["resolvedBy"] }
+    },
+    {
+      "if": {
+        "properties": { "result": { "properties": { "kind": { "const": "value-omitted" } } } },
+        "required": ["result"]
+      },
+      "then": { "properties": { "expectations": { "maxItems": 0 } } },
+      "else": { "properties": { "expectations": { "minItems": 1 } } }
+    }
+  ],
+  "$defs": {
+    "diagnosticCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{3,8}-[A-Z0-9]{2,8}-[0-9]{3}$"
+    },
+    "decimalString": {
+      "type": "string",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?$",
+      "description": "期待値は 10 進文字列で持つ。JSON の数値は倍精度へ丸まるため使わない"
+    },
+    "dataProvenance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "collection", "dataset", "url", "retrievedAt", "license"],
+          "properties": {
+            "kind": { "const": "nist-strd" },
+            "collection": { "type": "string", "minLength": 1 },
+            "dataset": { "type": "string", "minLength": 1 },
+            "url": { "type": "string", "format": "uri" },
+            "retrievedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+            "license": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "author", "retrievedAt", "note"],
+          "properties": {
+            "kind": { "const": "authored" },
+            "author": { "type": "string", "minLength": 1 },
+            "retrievedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+            "note": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "result": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "value-present" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "diagnostic"],
+          "properties": {
+            "kind": { "const": "value-omitted" },
+            "diagnostic": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "severity"],
+              "properties": {
+                "code": { "$ref": "#/$defs/diagnosticCode" },
+                "severity": { "const": "error" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "statisticKey": {
+      "enum": [
+        "count",
+        "missing-count",
+        "sum",
+        "mean",
+        "median",
+        "min",
+        "max",
+        "range",
+        "sample-variance",
+        "population-variance",
+        "sample-stddev",
+        "population-stddev"
+      ]
+    },
+    "origin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "dataset", "statement"],
+          "properties": {
+            "kind": { "const": "nist-certified" },
+            "dataset": { "type": "string", "minLength": 1 },
+            "statement": {
+              "type": "string",
+              "minLength": 1,
+              "description": "認証値の行をそのまま写したもの"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "tool", "toolVersion", "script", "note"],
+          "properties": {
+            "kind": { "const": "exact-arithmetic" },
+            "tool": { "type": "string", "minLength": 1 },
+            "toolVersion": { "type": "string", "minLength": 1 },
+            "script": { "type": "string", "minLength": 1 },
+            "note": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "software", "version", "call"],
+          "properties": {
+            "kind": { "const": "reference-implementation" },
+            "software": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 },
+            "call": { "type": "string", "minLength": 1 },
+            "note": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "product", "version", "formula", "capturedBy", "capturedAt"],
+          "properties": {
+            "kind": { "const": "excel" },
+            "product": { "type": "string", "minLength": 1 },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "description": "ビルド番号まで記録する。定義が版で変わるため"
+            },
+            "formula": { "type": "string", "minLength": 1 },
+            "capturedBy": {
+              "const": "human",
+              "description": "実機 Excel でしか採れない。AI セッションでは生成しない"
+            },
+            "capturedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+            "displayedDigits": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "画面表示から書き写した桁数。許容誤差の下限を決める"
+            },
+            "note": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "tolerance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": { "const": "relative" },
+            "value": {
+              "type": "number",
+              "minimum": 1e-15,
+              "maximum": 1,
+              "description": "spec 5.5 の下限。1e-15 未満は 10 進文字列の読み取り丸めに埋もれる"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": { "const": "absolute" },
+            "value": { "type": "number", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["referenceAlgorithm", "referenceLre"],
+      "properties": {
+        "referenceAlgorithm": { "type": "string", "minLength": 1 },
+        "referenceLre": {
+          "type": ["number", "null"],
+          "description": "採用アルゴリズムの正しい桁数。厳密に一致した場合は null"
+        },
+        "rejectedAlgorithm": { "type": "string", "minLength": 1 },
+        "rejectedLre": { "type": ["number", "null"] }
+      },
+      "dependentRequired": { "rejectedAlgorithm": ["rejectedLre"] }
+    },
+    "expectation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["statistic", "kind", "expected", "tolerance", "origin"],
+          "properties": {
+            "statistic": { "$ref": "#/$defs/statisticKey" },
+            "kind": { "const": "value" },
+            "expected": { "$ref": "#/$defs/decimalString" },
+            "tolerance": { "$ref": "#/$defs/tolerance" },
+            "origin": { "$ref": "#/$defs/origin" },
+            "calibration": { "$ref": "#/$defs/calibration" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["statistic", "kind", "diagnostic", "origin"],
+          "properties": {
+            "statistic": { "$ref": "#/$defs/statisticKey" },
+            "kind": { "const": "null" },
+            "diagnostic": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "severity"],
+              "properties": {
+                "code": { "$ref": "#/$defs/diagnosticCode" },
+                "severity": { "enum": ["warning", "info"] }
+              }
+            },
+            "origin": { "$ref": "#/$defs/origin" }
+          }
+        }
+      ]
+    }
+  }
+}
