@@ -61,7 +61,7 @@ status: "living"
 | DEV-624 | implementation（S0-I1 scaffold。codex 候補） | —（DEV-645 に blocked） | — | Backlog |
 | DEV-648 | implementation（S0-I2 content-schema。codex 候補） | —（DEV-623 / DEV-624 に blocked） | — | Backlog |
 | DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | —（DEV-623 / DEV-646 / DEV-624 に blocked） | — | Backlog |
-| DEV-650 | implementation（S0-I4 serve-local。codex 候補） | —（DEV-645 / DEV-624 に blocked） | — | Backlog |
+| DEV-650 | implementation（S0-I4 serve-local。codex 候補） | PR #11 `scripts/serve-local.mjs` + `scripts/build-desktop.mjs`（Draft） | `dolquis/dev-650-s0-i4-serve-localmjs・起動バッチ・builddesktop（codex-候補）` | In Review |
 | DEV-651 | implementation（S0-I5 UI シェルと教材画面。codex 候補） | —（DEV-648 / DEV-649 に blocked） | — | Backlog |
 | DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | —（DEV-650 / DEV-651 に blocked） | — | Backlog |
 | DEV-647 | Human Gate（S0-H2 PoC-1 実機判定） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
