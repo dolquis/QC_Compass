@@ -1,10 +1,15 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
 
 import { getVersions } from "../../scripts/versions.mjs";
-import { qcRuntimePolicyPlugin } from "../../scripts/vite-runtime-policy.mjs";
+import {
+  qcRuntimePolicyPlugin,
+  referenceChunkName,
+} from "../../scripts/vite-runtime-policy.mjs";
 
 const versions = await getVersions();
+const contentDirectory = fileURLToPath(new URL("../../content/", import.meta.url));
 
 export default defineConfig({
   plugins: [qcRuntimePolicyPlugin(), react()],
@@ -20,14 +25,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          const normalizedId = id.replaceAll("\\", "/");
-          if (
-            normalizedId.includes("/content/") &&
-            /references?/u.test(normalizedId)
-          ) {
-            return "references";
-          }
-          return undefined;
+          return referenceChunkName(id, contentDirectory);
         },
       },
     },

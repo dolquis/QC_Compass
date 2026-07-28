@@ -33,7 +33,7 @@ async function createAppRoot() {
   return { workspace, appRoot };
 }
 
-async function startFixture(appRoot) {
+async function startFixture(appRoot, overrides = {}) {
   const started = await startLocalServer({
     root: resolve(appRoot),
     rootRealPath: await realpath(appRoot),
@@ -41,6 +41,7 @@ async function startFixture(appRoot) {
     openBrowser: false,
     log: () => {},
     warn: () => {},
+    ...overrides,
   });
   runningServers.push(started.server);
   return started;
@@ -74,6 +75,51 @@ function request({ port, path = "/", method = "GET", host }) {
     request.once("error", reject);
     request.end();
   });
+}
+
+function abortRequest({ port, path }) {
+  return new Promise((resolvePromise, reject) => {
+    const request = httpRequest(
+      {
+        hostname: DEFAULT_HOST,
+        port,
+        path,
+        headers: { Connection: "close" },
+      },
+      (response) => {
+        response.once("data", () => {
+          response.destroy();
+          resolvePromise();
+        });
+        response.once("error", (error) => {
+          if (error.code === "ECONNRESET") {
+            resolvePromise();
+          } else {
+            reject(error);
+          }
+        });
+      },
+    );
+    request.once("error", (error) => {
+      if (error.code === "ECONNRESET") {
+        resolvePromise();
+      } else {
+        reject(error);
+      }
+    });
+    request.end();
+  });
+}
+
+async function waitFor(predicate, timeoutMs = 2_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) {
+      return;
+    }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 10));
+  }
+  throw new Error("条件を満たすまでにタイムアウトしました。");
 }
 
 function rawRequest(port, target) {
@@ -138,6 +184,12 @@ describe("serve-local", () => {
     expect(() => parseArguments(["--listen", "0.0.0.0"])).toThrow(
       "未対応の引数",
     );
+    expect(() => parseArguments(["--root", "--no-open"])).toThrow(
+      "--root には配信ディレクトリが必要です",
+    );
+    expect(() => parseArguments(["--port", "--no-open"])).toThrow(
+      "--port にはポート番号が必要です",
+    );
   });
 
   it("serves GET and HEAD from loopback with the required headers", async () => {
@@ -161,6 +213,27 @@ describe("serve-local", () => {
     expect(headResponse.headers["content-length"]).toBe(
       String(Buffer.byteLength("<h1>QC Compass</h1>")),
     );
+  });
+
+  it("closes the file stream when the client disconnects", async () => {
+    const { appRoot } = await createAppRoot();
+    const largeFile = join(appRoot, "assets/large.js");
+    await writeFile(largeFile, Buffer.alloc(8 * 1024 * 1024, "x"));
+    const messages = [];
+    const warnings = [];
+    const { port } = await startFixture(appRoot, {
+      log: (message) => messages.push(message),
+      warn: (message) => warnings.push(message),
+    });
+
+    await abortRequest({ port, path: "/assets/large.js" });
+    await waitFor(() =>
+      messages.some((message) => message.includes(" 499 /assets/large.js")),
+    );
+
+    await rm(largeFile);
+    expect(warnings).toEqual([]);
+    expect((await request({ port, path: "/assets/main.js" })).status).toBe(200);
   });
 
   it("rejects unsupported methods, hosts, missing files, and directories", async () => {

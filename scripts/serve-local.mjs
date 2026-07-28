@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { open, realpath, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { posix, resolve, sep, join } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { SECURITY_HEADERS } from "./http-headers.mjs";
@@ -183,7 +184,24 @@ async function serveFile({
     await fileHandle.close();
     response.end();
   } else {
-    fileHandle.createReadStream({ autoClose: true }).pipe(response);
+    try {
+      await pipeline(
+        fileHandle.createReadStream({ autoClose: true }),
+        response,
+      );
+    } catch (error) {
+      const errorCode =
+        error && typeof error === "object" && "code" in error
+          ? error.code
+          : undefined;
+      if (
+        errorCode === "ERR_STREAM_PREMATURE_CLOSE" ||
+        errorCode === "ECONNRESET"
+      ) {
+        return 499;
+      }
+      throw error;
+    }
   }
   return 200;
 }
@@ -230,7 +248,7 @@ export function parseArguments(argv) {
 
     if (argument === "--root") {
       const root = argv[index + 1];
-      if (!root) {
+      if (!root || root.startsWith("-")) {
         throw new ServeLocalError("--root には配信ディレクトリが必要です。", 1);
       }
       options.root = resolve(root);
@@ -240,9 +258,11 @@ export function parseArguments(argv) {
 
     if (argument === "--port") {
       const rawPort = argv[index + 1];
+      if (!rawPort || rawPort.startsWith("-")) {
+        throw new ServeLocalError("--port にはポート番号が必要です。", 1);
+      }
       const port = Number(rawPort);
       if (
-        !rawPort ||
         !Number.isInteger(port) ||
         port < 1 ||
         port > 65_535

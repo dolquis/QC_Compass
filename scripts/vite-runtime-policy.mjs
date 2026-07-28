@@ -5,22 +5,31 @@ const RUNTIME_URL_REPLACEMENTS = new Map([
     "https://react.dev/errors/",
     "QC_COMPASS_REACT_ERROR/",
   ],
-  [
-    "http://www.w3.org/1998/Math/MathML",
-    "http:\\u002f\\u002fwww.w3.org/1998/Math/MathML",
-  ],
-  [
-    "http://www.w3.org/XML/1998/namespace",
-    "http:\\u002f\\u002fwww.w3.org/XML/1998/namespace",
-  ],
 ]);
 
 export function sanitizeRuntimeChunk(code) {
+  // QC_COMPASS_REACT_ERROR/<番号> は、調査時に
+  // https://react.dev/errors/<番号> として読み替える。
   let sanitized = code;
   for (const [source, replacement] of RUNTIME_URL_REPLACEMENTS) {
     sanitized = sanitized.replaceAll(source, replacement);
   }
   return sanitized;
+}
+
+export function referenceChunkName(id, contentDirectory) {
+  const normalizedId = id.replaceAll("\\", "/");
+  const normalizedContentDirectory = contentDirectory
+    .replaceAll("\\", "/")
+    .replace(/\/+$/u, "");
+  if (!normalizedId.startsWith(`${normalizedContentDirectory}/`)) {
+    return undefined;
+  }
+
+  const relativeId = normalizedId.slice(normalizedContentDirectory.length + 1);
+  return /(^|\/)references?(?:[./-]|$)/u.test(relativeId)
+    ? "references"
+    : undefined;
 }
 
 export function qcRuntimePolicyPlugin() {

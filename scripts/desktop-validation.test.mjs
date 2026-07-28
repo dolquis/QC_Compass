@@ -88,6 +88,30 @@ describe("desktop validation", () => {
     ).toThrow("参考資料チャンク以外");
   });
 
+  it("allows only the listed non-network namespace URLs", () => {
+    expect(() =>
+      validateExternalReferences([
+        {
+          relativePath: "assets/main.js",
+          content: [
+            "http://www.w3.org/2000/svg",
+            "http://www.w3.org/1999/xlink",
+            "http://www.w3.org/1998/Math/MathML",
+            "http://www.w3.org/XML/1998/namespace",
+          ].join("\n"),
+        },
+      ]),
+    ).not.toThrow();
+    expect(() =>
+      validateExternalReferences([
+        {
+          relativePath: "assets/main.js",
+          content: "http://www.w3.org/1998/Math/MathML/extra",
+        },
+      ]),
+    ).toThrow("参考資料チャンク以外");
+  });
+
   it("rejects a schema-external URL in the reference chunk", () => {
     expect(() =>
       validateExternalReferences(

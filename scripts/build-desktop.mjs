@@ -3,7 +3,11 @@ import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { validateContentDirectory } from "../packages/content-schema/src/validation.ts";
+import {
+  formatFinding,
+  validateContentDirectory,
+  validationSummary,
+} from "../packages/content-schema/src/validation.ts";
 import { validateDesktopBundle } from "./desktop-validation.mjs";
 import { getVersions, writeVersionFile } from "./versions.mjs";
 
@@ -65,6 +69,27 @@ function collectReferenceUrls(value, urls = new Set()) {
   return urls;
 }
 
+function reportContentValidation(report) {
+  for (const finding of report.findings) {
+    const rendered = formatFinding(finding);
+    if (finding.severity === "error") {
+      console.error(rendered);
+    } else if (finding.severity === "warning") {
+      console.warn(rendered);
+    } else {
+      console.log(rendered);
+    }
+  }
+
+  const summary = validationSummary(report);
+  console.log(
+    `[validate:content] ${report.entries.length} content item(s), ${report.findings.length} finding(s): ${summary.error} error(s), ${summary.warning} warning(s), ${summary.info} info.`,
+  );
+  if (summary.error > 0) {
+    throw new Error(`コンテンツ品質ゲートで ${summary.error} 件のエラーを検出しました。`);
+  }
+}
+
 async function renderTemplate(sourcePath, destinationPath, versions) {
   let html = await readFile(sourcePath, "utf8");
   for (const [field, value] of Object.entries(versions)) {
@@ -79,7 +104,10 @@ async function buildDesktop() {
   await mkdir(appDirectory, { recursive: true });
 
   console.log("[build:desktop] コンテンツ品質ゲートを実行します。");
-  runPnpm(["validate:content"]);
+  const contentReport = await validateContentDirectory(
+    resolve(repositoryRoot, "content"),
+  );
+  reportContentValidation(contentReport);
 
   console.log("[build:desktop] Web アプリをビルドします。");
   runPnpm(["--filter", "@qc-compass/web", "build"]);
@@ -119,9 +147,6 @@ async function buildDesktop() {
     ),
   ]);
 
-  const contentReport = await validateContentDirectory(
-    resolve(repositoryRoot, "content"),
-  );
   const referenceUrls = [...collectReferenceUrls(contentReport.entries)];
   const validation = await validateDesktopBundle({
     desktopDirectory,
