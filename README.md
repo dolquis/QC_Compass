@@ -49,7 +49,22 @@ pnpm install --frozen-lockfile
 pnpm lint:docs   # 日本語ドキュメント lint（textlint + prh）
 ```
 
-アプリ本体のビルド・テストコマンドは実装フェーズで整備する（`AGENTS.md` §4.2）。
+## PC 版のビルドと起動
+
+次のコマンドで `dist/desktop` を作り、固定 URL のローカルサーバーを起動します。
+
+```bash
+pnpm build:desktop
+pnpm serve:local
+```
+
+起動後、既定ブラウザで `http://127.0.0.1:4280/` が開きます。
+終了するには、起動したコンソールで `Ctrl+C` を押します。
+ポート 4280 を別のプロセスが使用している場合、保存データのオリジンを維持するため、別のポートへは自動変更しません。
+
+Windows では `dist/desktop/start-qc-compass.bat` をダブルクリックしても起動できます。
+管理者権限は不要です。
+配布用フォルダを移動しても、バッチは自身の位置を基準に `app` と `server` を参照します。
 
 ## ライセンス
 

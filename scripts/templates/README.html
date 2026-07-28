@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>QC Compass 起動ガイド</title>
+  </head>
+  <body>
+    <main>
+      <h1>QC Compass 起動ガイド</h1>
+      <p>アプリ版 {{appVersion}}、コンテンツ版 {{contentVersion}}、計算エンジン版 {{analysisEngineVersion}}、ワークスペース版 {{workspaceSchemaVersion}}</p>
+
+      <h2>起動</h2>
+      <ol>
+        <li>Node.js 22 以降がインストールされていることを確認します。</li>
+        <li><code>start-qc-compass.bat</code> をダブルクリックします。管理者権限は不要です。</li>
+        <li>既定ブラウザで <code>http://127.0.0.1:4280/</code> が開きます。</li>
+      </ol>
+
+      <h2>終了</h2>
+      <p>起動したコンソールで <kbd>Ctrl</kbd>+<kbd>C</kbd> を押すか、コンソールウィンドウを閉じます。</p>
+
+      <h2>更新</h2>
+      <ol>
+        <li>更新前に、利用中の版でワークスペースを JSON へ書き出します。</li>
+        <li>現在のフォルダをバックアップします。</li>
+        <li>新しい ZIP を別のフォルダへ展開します。</li>
+        <li><code>start-qc-compass.bat</code> から起動し、必要に応じてワークスペースを復元します。</li>
+      </ol>
+
+      <h2>固定 URL を使う理由</h2>
+      <p>設定と履歴はブラウザのオリジン単位で保存されます。ポートが変わると保存データが見えなくなるため、QC Compass は <code>http://127.0.0.1:4280/</code> を固定して使い、使用中でも別のポートへ自動変更しません。</p>
+    </main>
+  </body>
+</html>
