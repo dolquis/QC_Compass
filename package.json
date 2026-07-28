@@ -17,7 +17,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test && vitest run scripts",
     "validate:content": "node --experimental-strip-types scripts/validate-content.mjs",
-    "test:numerical": "vitest run --passWithNoTests tests/golden",
+    "test:numerical": "vitest run tests/golden",
     "build:desktop": "node --experimental-strip-types scripts/build-desktop.mjs",
     "serve:local": "node scripts/serve-local.mjs"
   },
@@ -25,6 +25,8 @@
     "@eslint/js": "9.39.5",
     "@qc-compass/analysis-core": "workspace:*",
     "@types/node": "26.1.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "eslint": "9.39.5",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react": "7.37.5",
