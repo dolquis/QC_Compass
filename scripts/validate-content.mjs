@@ -1,16 +1,25 @@
-import { access } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import {
+  formatFinding,
+  validateContentDirectory,
+  validationExitCode,
+} from "../packages/content-schema/src/validation.ts";
 
-const contentDirectory = new URL("../content/", import.meta.url);
+const strict = process.argv.slice(2).includes("--strict");
+const contentDirectory = fileURLToPath(new URL("../content/", import.meta.url));
 
 try {
-  await access(contentDirectory);
-} catch {
-  console.error(
-    "[validate:content] content/ が見つかりません。リポジトリルートから実行してください（スキーマ検証本体は DEV-648）。",
+  const report = await validateContentDirectory(contentDirectory);
+  for (const finding of report.findings) {
+    console.log(formatFinding(finding));
+  }
+  console.log(
+    `[validate:content] ${report.entries.length} content item(s), ${report.findings.length} finding(s).`,
   );
-  process.exit(1);
+  process.exitCode = validationExitCode(report, strict);
+} catch (error) {
+  console.error(
+    `[CONTENT-REQ-001] content/#(root): コンテンツ検証を開始できません。${error instanceof Error ? error.message : String(error)}`,
+  );
+  process.exitCode = 1;
 }
-
-console.log(
-  "validate:content scaffold gate passed (schema validation is implemented by DEV-648).",
-);

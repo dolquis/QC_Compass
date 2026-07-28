@@ -44,7 +44,7 @@ jobs:
         run: pnpm test
 
       - name: Validate content
-        run: pnpm validate:content
+        run: pnpm validate:content --strict
 
       - name: Numerical golden tests
         run: pnpm test:numerical
