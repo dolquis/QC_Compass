@@ -130,8 +130,8 @@ export const referenceEntrySchema = z
     publisher: z.string(),
     year: positiveInteger.optional(),
     locator: z.string().optional(),
-    url: z.string().url().optional(),
-    accessedAt: z.string().date().optional(),
+    url: z.url().optional(),
+    accessedAt: z.iso.date().optional(),
   })
   .strict();
 
@@ -390,7 +390,7 @@ export const gateExceptionFileSchema = z
           scope: z.string().optional(),
           reason: z.string(),
           approvedBy: z.string(),
-          approvedAt: z.string().date(),
+          approvedAt: z.iso.date(),
         })
         .strict(),
     ),

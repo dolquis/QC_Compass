@@ -16,6 +16,7 @@ import {
   validateContentDirectory,
   validateContentDocuments,
   validationExitCode,
+  validationSummary,
   type ContentDocument,
   type QualityCode,
   type ValidationOptions,
@@ -262,6 +263,10 @@ function validDocuments(): ContentDocument[] {
   ];
 }
 
+function serializeMarkdown(document: ContentDocument): string {
+  return `---\n${JSON.stringify(document.frontMatter)}\n---\n${document.body}`;
+}
+
 function validateMutation(
   mutate: (documents: ContentDocument[]) => void,
   options: ValidationOptions = {},
@@ -407,6 +412,138 @@ describe("validateContentDocuments", () => {
     expect(validationExitCode(report, false)).toBe(1);
   });
 
+  it("複数のスキーマ違反をフィールド別のコードで報告する", () => {
+    const report = validateMutation(([document]) => {
+      const fields = document!.frontMatter as Record<string, unknown>;
+      fields.name = 42;
+      delete fields.humorLevel;
+      fields.estimatedMinutes = 0;
+    });
+
+    expect(
+      report.findings.map(({ code, fieldPath }) => ({ code, fieldPath })),
+    ).toEqual(
+      expect.arrayContaining([
+        { code: "CONTENT-TITLE-001", fieldPath: "name" },
+        { code: "CONTENT-HUMOR-001", fieldPath: "humorLevel" },
+        { code: "CONTENT-REQ-001", fieldPath: "estimatedMinutes" },
+      ]),
+    );
+    expect(report.findings.map((finding) => finding.fieldPath)).not.toContain(
+      "(root)",
+    );
+  });
+
+  it("重複 ID の各ファイルを報告し、先に現れた原稿も品質検査する", () => {
+    const documents = validDocuments();
+    documents[0]!.frontMatter = {
+      ...structuredClone(meanMethod),
+      summary: "統計異常対策庁が確認します。",
+    };
+    documents.push({
+      relativePath: "content/atlas/mean.md",
+      frontMatter: structuredClone(meanMethod),
+      body: "# 平均の複製\n",
+    });
+
+    const report = validateContentDocuments(documents, { knownIds });
+    const duplicatePaths = report.findings
+      .filter((finding) => finding.code === "CONTENT-DUP-001")
+      .map((finding) => finding.relativePath);
+
+    expect(duplicatePaths).toEqual(
+      expect.arrayContaining([
+        "content/methods/mean.md",
+        "content/atlas/mean.md",
+      ]),
+    );
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({
+        code: "CONTENT-ORG-001",
+        relativePath: "content/methods/mean.md",
+      }),
+    );
+  });
+
+  it("複数ファイル間の参照を解決し、参照先削除を検出する", () => {
+    const valid = validateContentDocuments(validDocuments(), { knownIds });
+    const missing = validateContentDocuments(
+      validDocuments().filter(
+        (document) => document.relativePath !== "content/methods/median.md",
+      ),
+      { knownIds },
+    );
+
+    expect(valid.findings.map((finding) => finding.code)).not.toContain(
+      "CONTENT-REF-001",
+    );
+    expect(missing.findings).toContainEqual(
+      expect.objectContaining({
+        code: "CONTENT-REF-001",
+        scope: "method:median",
+      }),
+    );
+  });
+
+  it("複数ファイルの humorLevel 上限違反をそれぞれ報告する", () => {
+    const report = validateMutation(([method, , lessonDocument]) => {
+      (method!.frontMatter as Record<string, unknown>).humorLevel = 3;
+      (lessonDocument!.frontMatter as Record<string, unknown>).humorLevel = 3;
+    });
+
+    expect(
+      report.findings
+        .filter((finding) => finding.code === "CONTENT-HUMOR-002")
+        .map((finding) => finding.relativePath),
+    ).toEqual([
+      "content/methods/mean.md",
+      "content/lessons/mean-vs-median.md",
+    ]);
+  });
+
+  it("frontmatter 内の架空組織名も検査する", () => {
+    const future = validateMutation(([document]) => {
+      frontMatter(document!).summary = "統計異常対策庁が確認します。";
+    });
+    const crowded = validateMutation(([document]) => {
+      frontMatter(document!).summary = "Excel警察 QC課 が確認します。";
+      document!.body = "分母保全機構も登場します。";
+    });
+
+    expect(future.findings.map((finding) => finding.code)).toContain(
+      "CONTENT-ORG-001",
+    );
+    expect(crowded.findings.map((finding) => finding.code)).toContain(
+      "CONTENT-ORG-002",
+    );
+  });
+
+  it("Excel 手順が必須の kind では空の excel 配列を拒否する", () => {
+    const report = validateMutation(([document]) => {
+      const value = frontMatter(document!);
+      value.kind = "excel-function";
+      value.excel = [];
+    });
+
+    expect(report.findings.map((finding) => finding.code)).toContain(
+      "CONTENT-EXCEL-001",
+    );
+  });
+
+  it("同じフィールドにある異なる数式違反を両方報告する", () => {
+    const report = validateMutation(([document]) => {
+      document!.body = "```latex\nx = 1\n```\n```qc-formula\nformula: formula:mean\n";
+    });
+
+    expect(
+      report.findings.filter(
+        (finding) =>
+          finding.code === "CONTENT-MATH-001" &&
+          finding.fieldPath === "body",
+      ),
+    ).toHaveLength(2);
+  });
+
   it("CONTENT-TERM-002 は同義語登録で解消する", () => {
     const mutate = ([, document]: ContentDocument[]) => {
       frontMatter(document!).aliases = ["算術平均"];
@@ -509,6 +646,43 @@ describe("validateContentDocuments", () => {
     expect(rendered).toMatch(/^\[CONTENT-REQ-001\] content\/methods\/mean\.md#aliases: .+。.+$/u);
   });
 
+  it("重要度別の件数を集計する", () => {
+    const report = validateMutation(([document]) => {
+      frontMatter(document!).aliases = [];
+      frontMatter(document!).humorLevel = 0;
+    });
+
+    expect(validationSummary(report)).toEqual({
+      error: expect.any(Number),
+      warning: 1,
+      info: 0,
+    });
+    expect(validationSummary(report).error).toBeGreaterThan(0);
+  });
+
+  it("複数の Markdown をディレクトリから読み込んで検証する", async () => {
+    const contentRoot = await mkdtemp(join(tmpdir(), "qc-compass-content-"));
+    temporaryDirectories.push(contentRoot);
+    await mkdir(join(contentRoot, "methods"), { recursive: true });
+    await mkdir(join(contentRoot, "lessons"), { recursive: true });
+    const documents = validDocuments();
+    await Promise.all(
+      documents.map((document) =>
+        writeFile(
+          join(contentRoot, document.relativePath.replace(/^content\//u, "")),
+          serializeMarkdown(document),
+          "utf8",
+        ),
+      ),
+    );
+
+    const report = await validateContentDirectory(contentRoot, { knownIds });
+
+    expect(report.findings).toEqual([]);
+    expect(report.entries).toHaveLength(3);
+    expect(validationExitCode(report, true)).toBe(0);
+  });
+
   it("壊れた例外 YAML を CONTENT-EXC-001 として報告する", async () => {
     const contentRoot = await mkdtemp(join(tmpdir(), "qc-compass-content-"));
     temporaryDirectories.push(contentRoot);
@@ -518,6 +692,43 @@ describe("validateContentDocuments", () => {
     const report = await validateContentDirectory(contentRoot);
 
     expect(report.findings.map((finding) => finding.code)).toContain("CONTENT-EXC-001");
+  });
+
+  it("コメントだけの例外 YAML は空の例外登録として扱う", async () => {
+    const contentRoot = await mkdtemp(join(tmpdir(), "qc-compass-content-"));
+    temporaryDirectories.push(contentRoot);
+    await mkdir(join(contentRoot, "glossary"), { recursive: true });
+    await writeFile(
+      join(contentRoot, "gate-exceptions.yml"),
+      "# 現在、例外登録はありません。\n",
+      "utf8",
+    );
+
+    const report = await validateContentDirectory(contentRoot);
+
+    expect(report.findings.map((finding) => finding.code)).not.toContain(
+      "CONTENT-EXC-001",
+    );
+  });
+
+  it("壊れた同義語 YAML を品質ゲート違反として報告する", async () => {
+    const contentRoot = await mkdtemp(join(tmpdir(), "qc-compass-content-"));
+    temporaryDirectories.push(contentRoot);
+    await mkdir(join(contentRoot, "glossary"), { recursive: true });
+    await writeFile(
+      join(contentRoot, "glossary", "synonyms.yml"),
+      "synonyms: [\n",
+      "utf8",
+    );
+
+    const report = await validateContentDirectory(contentRoot);
+
+    expect(report.findings).toContainEqual(
+      expect.objectContaining({
+        code: "CONTENT-REQ-001",
+        relativePath: "content/glossary/synonyms.yml",
+      }),
+    );
   });
 });
 

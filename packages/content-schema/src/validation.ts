@@ -2,9 +2,10 @@ import { readdir, readFile } from "node:fs/promises";
 import { basename, relative, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import {
-  contentEntrySchema,
   gateExceptionFileSchema,
+  interactiveLessonSchema,
   isMethodEntry,
+  methodEntrySchema,
   synonymFileSchema,
   type ContentEntry,
   type GateExceptionFile,
@@ -93,11 +94,14 @@ const futureOrganizations = [
   "管理限界警備隊",
   "残差解析部",
 ] as const;
-const warningCodes = new Set<QualityCode>([
-  "CONTENT-TERM-002",
-  "CONTENT-HUMOR-003",
-  "CONTENT-ORG-002",
-]);
+const warningCodes = new Set<QualityCode>(
+  Object.entries(qualityCodeSeverity)
+    .filter(
+      ([code, severity]) =>
+        severity === "warning" && !code.startsWith("CONTENT-EXC-"),
+    )
+    .map(([code]) => code as QualityCode),
+);
 
 function nonBlank(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
@@ -126,25 +130,33 @@ function makeFinding(
   };
 }
 
-function schemaCode(path: PropertyKey[], frontMatter: unknown): QualityCode {
+function schemaCode(path: PropertyKey[]): QualityCode {
   const first = String(path[0] ?? "");
-  const fields =
-    frontMatter && typeof frontMatter === "object"
-      ? (frontMatter as Record<string, unknown>)
-      : undefined;
-  if (
-    fields &&
-    (!("humorLevel" in fields) ||
-      typeof fields.humorLevel !== "number" ||
-      ![0, 1, 2, 3, 4].includes(fields.humorLevel))
-  ) {
-    return "CONTENT-HUMOR-001";
-  }
   if (first === "humorLevel") return "CONTENT-HUMOR-001";
   if (first === "name") return "CONTENT-TITLE-001";
   if (first === "subtitle") return "CONTENT-TITLE-003";
   if (first === "accessibilitySummary") return "CONTENT-A11Y-001";
   return "CONTENT-REQ-001";
+}
+
+function selectEntrySchema(frontMatter: unknown) {
+  const fields =
+    frontMatter && typeof frontMatter === "object"
+      ? (frontMatter as Record<string, unknown>)
+      : undefined;
+  const id = typeof fields?.id === "string" ? fields.id : undefined;
+  return id?.startsWith("lesson:") || (fields && "question" in fields && !("kind" in fields))
+    ? interactiveLessonSchema
+    : methodEntrySchema;
+}
+
+function collectStringValues(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(collectStringValues);
+  if (value && typeof value === "object") {
+    return Object.values(value).flatMap(collectStringValues);
+  }
+  return [];
 }
 
 function validateFormulaFences(
@@ -253,7 +265,7 @@ function applyExceptions(
   findings: ValidationFinding[],
   rawExceptions: unknown,
 ): ValidationFinding[] {
-  if (rawExceptions === undefined) return findings;
+  if (rawExceptions == null) return findings;
   const parsed = gateExceptionFileSchema.safeParse(rawExceptions);
   if (!parsed.success) {
     return [
@@ -317,7 +329,7 @@ export function validateContentDocuments(
 ): ValidationReport {
   const findings = [...(options.initialFindings ?? [])];
   const entries: ContentEntry[] = [];
-  const documentById = new Map<string, ContentDocument>();
+  const validatedDocuments: Array<{ document: ContentDocument; entry: ContentEntry }> = [];
   const push = (finding: ValidationFinding): void => {
     if (
       !findings.some(
@@ -325,7 +337,8 @@ export function validateContentDocuments(
           item.code === finding.code &&
           item.relativePath === finding.relativePath &&
           item.fieldPath === finding.fieldPath &&
-          item.scope === finding.scope,
+          item.scope === finding.scope &&
+          item.message === finding.message,
       )
     ) {
       findings.push(finding);
@@ -333,7 +346,7 @@ export function validateContentDocuments(
   };
 
   for (const document of documents) {
-    const parsed = contentEntrySchema.safeParse(document.frontMatter);
+    const parsed = selectEntrySchema(document.frontMatter).safeParse(document.frontMatter);
     const targetId =
       document.frontMatter &&
       typeof document.frontMatter === "object" &&
@@ -346,7 +359,7 @@ export function validateContentDocuments(
         push(
           makeFinding(
             document,
-            schemaCode(issue.path, document.frontMatter),
+            schemaCode(issue.path),
             issue.path.join(".") || "(root)",
             `${issue.message}。S0-D1 の必須フィールドと型に合わせてください`,
             targetId,
@@ -357,7 +370,7 @@ export function validateContentDocuments(
       continue;
     }
     entries.push(parsed.data);
-    documentById.set(parsed.data.id, document);
+    validatedDocuments.push({ document, entry: parsed.data });
   }
 
   const ids = new Set<string>(options.knownIds ?? []);
@@ -373,27 +386,30 @@ export function validateContentDocuments(
   excelIds.forEach((id) => ids.add(id));
   referenceIds.forEach((id) => ids.add(id));
 
-  const duplicateGroups = new Map<string, ContentEntry[]>();
-  for (const entry of entries) {
-    const group = duplicateGroups.get(entry.id) ?? [];
-    group.push(entry);
-    duplicateGroups.set(entry.id, group);
+  const duplicateGroups = new Map<
+    string,
+    Array<{ document: ContentDocument; entry: ContentEntry }>
+  >();
+  for (const validated of validatedDocuments) {
+    const group = duplicateGroups.get(validated.entry.id) ?? [];
+    group.push(validated);
+    duplicateGroups.set(validated.entry.id, group);
   }
   for (const [id, duplicates] of duplicateGroups) {
     if (duplicates.length > 1) {
-      for (const entry of duplicates) {
-        const document = documentById.get(entry.id);
-        if (document) {
-          push(
-            makeFinding(
-              document,
-              "CONTENT-DUP-001",
-              "id",
-              `ID ${id} が重複しています。一意な ID に変更してください`,
-              id,
-            ),
-          );
-        }
+      for (const { document } of duplicates) {
+        const conflicts = duplicates
+          .map((item) => item.document.relativePath)
+          .filter((path) => path !== document.relativePath);
+        push(
+          makeFinding(
+            document,
+            "CONTENT-DUP-001",
+            "id",
+            `ID ${id} が ${conflicts.join(", ")} と重複しています。一意な ID に変更してください`,
+            id,
+          ),
+        );
       }
     }
   }
@@ -402,12 +418,20 @@ export function validateContentDocuments(
   const synonymResult = synonymFileSchema.safeParse(
     options.synonyms ?? { synonyms: [] },
   );
+  if (!synonymResult.success) {
+    push(
+      makeFinding(
+        { relativePath: "content/glossary/synonyms.yml" },
+        "CONTENT-REQ-001",
+        "(root)",
+        "同義語辞書の形式が不正です。必須項目とIDを確認してください",
+      ),
+    );
+  }
   const synonyms: SynonymFile =
     synonymResult.success ? synonymResult.data : { synonyms: [] };
 
-  for (const entry of entries) {
-    const document = documentById.get(entry.id);
-    if (!document) continue;
+  for (const { document, entry } of validatedDocuments) {
     const requiredArrays = isMethodEntry(entry)
       ? [
           "aliases",
@@ -552,10 +576,9 @@ export function validateContentDocuments(
     }
 
     if (isMethodEntry(entry)) {
+      const needsExcel = entry.kind === "excel-function" || entry.kind === "toolpak";
       if (
-        (entry.kind === "excel-function" ||
-          entry.kind === "toolpak" ||
-          entry.excel.length > 0) &&
+        (needsExcel && entry.excel.length === 0) ||
         entry.excel.some((item) => item.versions.length === 0)
       ) {
         push(
@@ -667,11 +690,12 @@ export function validateContentDocuments(
       );
     }
 
+    const contentText = [document.body, ...collectStringValues(entry)].join("\n");
     const presentAllowedOrganizations = allowedOrganizations.filter((name) =>
-      document.body.includes(name),
+      contentText.includes(name),
     );
     const forbiddenOrganization = futureOrganizations.find((name) =>
-      document.body.includes(name),
+      contentText.includes(name),
     );
     if (forbiddenOrganization) {
       push(
@@ -708,8 +732,9 @@ export function validateContentDocuments(
     );
     if (covered) continue;
     for (const owner of owners) {
-      const document = documentById.get(owner);
-      if (document) {
+      for (const { document } of validatedDocuments.filter(
+        ({ entry }) => entry.id === owner,
+      )) {
         push(
           makeFinding(
             document,
@@ -732,6 +757,18 @@ export function validateContentDocuments(
 
 export function formatFinding(finding: ValidationFinding): string {
   return `[${finding.code}] ${finding.relativePath}#${finding.fieldPath}: ${finding.message}`;
+}
+
+export function validationSummary(
+  report: ValidationReport,
+): Record<ValidationSeverity, number> {
+  return report.findings.reduce<Record<ValidationSeverity, number>>(
+    (counts, finding) => {
+      counts[finding.severity] += 1;
+      return counts;
+    },
+    { error: 0, warning: 0, info: 0 },
+  );
 }
 
 export function validationExitCode(
@@ -824,7 +861,7 @@ async function collectMarkdown(root: string, current = root): Promise<string[]> 
 
 async function readOptionalYaml(path: string): Promise<unknown | undefined> {
   try {
-    return parseYaml(await readFile(path, "utf8"));
+    return parseYaml(await readFile(path, "utf8")) ?? undefined;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     return {};
@@ -833,10 +870,11 @@ async function readOptionalYaml(path: string): Promise<unknown | undefined> {
 
 export async function validateContentDirectory(
   contentRoot: string,
+  options: Pick<ValidationOptions, "knownIds"> = {},
 ): Promise<ValidationReport> {
   const documents: ContentDocument[] = [];
   const initialFindings: ValidationFinding[] = [];
-  const knownIds = new Set<string>();
+  const knownIds = new Set<string>(options.knownIds ?? []);
   for (const path of await collectMarkdown(contentRoot)) {
     const relativePath = `content/${relative(contentRoot, path).replaceAll("\\", "/")}`;
     const parsed = parseMarkdown(await readFile(path, "utf8"), relativePath);
