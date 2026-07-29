@@ -77,6 +77,19 @@ describe("desktop validation", () => {
     });
   });
 
+  it("preserves the filesystem error when a required path is missing", async () => {
+    const desktopDirectory = await createDesktopFixture();
+    await rm(join(desktopDirectory, "README.html"));
+
+    await expect(
+      validateDesktopBundle({ desktopDirectory }),
+    ).rejects.toMatchObject({
+      cause: {
+        code: "ENOENT",
+      },
+    });
+  });
+
   it("rejects an external URL in a normal JavaScript chunk", () => {
     expect(() =>
       validateExternalReferences([

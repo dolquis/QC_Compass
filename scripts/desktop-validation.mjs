@@ -132,7 +132,9 @@ async function assertPath(path, expectedType) {
     pathStatus = await stat(path);
   } catch (error) {
     if (error?.code === "ENOENT") {
-      throw new Error(`配布物に必要なパスがありません: ${path}`);
+      throw new Error(`配布物に必要なパスがありません: ${path}`, {
+        cause: error,
+      });
     }
     throw error;
   }
