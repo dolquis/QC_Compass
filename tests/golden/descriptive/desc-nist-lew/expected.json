@@ -12,7 +12,7 @@
   },
   "conditions": {
     "missingPolicy": "reject",
-    "definitionMode": "not-applicable",
+    "definitionMode": "general",
     "parameters": {}
   },
   "dataProvenance": {

@@ -99,6 +99,7 @@ export const DESCRIPTIVE_STATISTIC_KEYS = [
   "min",
   "max",
   "range",
+  "interquartile-range",
   "sum",
 ] as const;
 
@@ -148,6 +149,7 @@ export interface DescriptiveSummary {
   min: number | null;
   max: number | null;
   range: number | null;
+  interquartileRange: number | null;
   sampleVariance: number | null;
   populationVariance: number | null;
   sampleStdDev: number | null;
@@ -240,4 +242,4 @@ export const ASSUMPTION_DEFINITIONS = {
 export type S0AssumptionId = keyof typeof ASSUMPTION_DEFINITIONS;
 
 export const DEFINITION_SENSITIVE_STATISTICS: readonly StatisticKey[] =
-  Object.freeze([]);
+  Object.freeze(["interquartile-range"]);
