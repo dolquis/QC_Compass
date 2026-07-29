@@ -1,6 +1,7 @@
 name: CI
 
-# pnpm ワークスペースの lint / typecheck / test / validate:content / test:numerical。
+# pnpm ワークスペースの lint / typecheck / test / coverage / performance /
+# validate:content / test:numerical。
 on:
   push:
     branches: [main]
@@ -40,8 +41,13 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Unit tests (Vitest)
-        run: pnpm test
+      - name: Unit tests with V8 coverage
+        run: pnpm test:coverage
+
+      # 共有ランナーのばらつきを考慮し、通常テストはローカル基準より十分に緩い
+      # 500 ms の回帰ガードとする。ベンチマーク値は傾向観測用としてログへ残す。
+      - name: Performance test and benchmark (50,000 rows)
+        run: pnpm test:performance
 
       - name: Validate content
         run: pnpm validate:content --strict
