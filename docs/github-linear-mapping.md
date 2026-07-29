@@ -70,7 +70,7 @@ status: "living"
 | DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | —（DEV-651 に blocked。DEV-650 は完了済み） | — | Backlog |
 | DEV-647 | Human Gate（S0-H2 PoC-1 実機判定） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
 | DEV-672 | implementation（`docs/project/*` の whitespace 整形債務） | —（GitHub ミラー無し） | — | Backlog |
-| DEV-685 | implementation（Node 24・単一 ESLint・pre-commit） | PR #15（Draft） | `dolquis/dev-685-開発ツールチェーンを-node-24・単一-eslint・pre-commit-に統一する` | In Review |
+| DEV-685 | implementation（Node 24・単一 ESLint・pre-commit） | PR #15（merged） | `dolquis/dev-685-開発ツールチェーンを-node-24・単一-eslint・pre-commit-に統一する` | Done |
 
 > 注: 2026-07-26 に S0 縦切りを 10 Issue へ分割起票した（設計 3 / 実装 6 / 人間検証 1）。
 > 分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
