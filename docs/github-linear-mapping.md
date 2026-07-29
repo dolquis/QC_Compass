@@ -42,33 +42,39 @@ status: "living"
 | Linear | 種別 | GitHub（PR / commit） | ブランチ | 状態 |
 |---|---|---|---|---|
 | DEV-620 | tracking | S0 Bootstrap の親（子 PR に集約） | — | In Progress |
-| DEV-622 | implementation | Bootstrap Draft PR（本 PR） | `claude/qc-compass-setup-plan-a1zh60` | In Review |
+| DEV-622 | implementation | PR #1 ガバナンス文書・repo 骨組み・CI 一式（merged） | `claude/qc-compass-setup-plan-a1zh60` | Done |
 | DEV-621 | review（recurring audit） | — | — | Backlog |
-| DEV-625 | Human Gate（基礎資料同梱の内容確認） | PR #1 に同梱 commit（`Refs` のみ。auto-close 禁止） | `claude/qc-compass-setup-plan-a1zh60` | Done（2026-07-24 オーナー提供・確認） |
+| DEV-625 | Human Gate（基礎資料同梱の内容確認） | PR #1 に同梱 commit `f6bbecc`（`Refs` のみ。auto-close 禁止） | `claude/qc-compass-setup-plan-a1zh60` | Done（2026-07-24 オーナー提供・確認、2026-07-29 に Linear を Done へ遷移） |
 | DEV-626 | Human Gate（Linear 連携・ビュー・ブランチ保護） | —（`Refs` のみ。auto-close 禁止） | — | Todo |
+| 未起票 | docs（Codex オンボーディング） | PR #9 `AGENTS.md` へ Codex オンボーディング節を追加（merged） | `codex/initial-onboarding` | — |
 
 > 注: DEV-622 はセッション指定ブランチ `claude/qc-compass-setup-plan-a1zh60` を使用
 > （Linear 自動命名 `dolquis/dev-622-*` の例外として記録）。
+>
+> 注: PR #9 は直接依頼による初回オンボーディング文書化のため対応 Linear Issue を持たない
+> （PR 本文の Linear 欄に明記）。`.serena/` は `.gitignore` 方針どおり未追跡のまま。
 
 ### 2.2 S0 縦切り（教材「平均と中央値」E2E）
 
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
-| DEV-629 | tracking | —（子 PR に集約） | — | Todo |
-| DEV-623 | review（S0-D1 データ契約 spec） | PR #5 `docs/design/data-contract.md`（merged） | `claude/dev-623-*` | Done |
-| DEV-645 | review（S0-D2 実行基盤 spec） | PR #6 `docs/design/s0-d2-runtime-foundation-spec.md` + ADR-010（merged） | `claude/dev-645-esu8vv` | In Review |
-| DEV-646 | review（S0-D3 ゴールデンテスト基盤 spec） | PR #8 `docs/design/s0-d3-golden-test-spec.md` + `tests/golden/` 16 ケース | `claude/dev-646-dt1j33` | In Review |
-| DEV-624 | implementation（S0-I1 scaffold。codex 候補） | —（DEV-645 に blocked） | — | Backlog |
-| DEV-648 | implementation（S0-I2 content-schema。codex 候補） | —（DEV-623 / DEV-624 に blocked） | — | Backlog |
-| DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | PR #12 `packages/analysis-core` + `tests/golden/descriptive.test.ts`（Draft） | `dolquis/dev-649-s0-i3-analysis-core-骨格と平均・中央値・標準偏差（codex-候補）` | In Review |
+| DEV-629 | tracking | —（子 PR に集約） | — | In Progress |
+| DEV-623 | review（S0-D1 データ契約 spec） | PR #5 `docs/design/data-contract.md`（merged） | `claude/linear-issue-dev-623-eh0d27` | Done |
+| DEV-645 | review（S0-D2 実行基盤 spec） | PR #6 `docs/design/s0-d2-runtime-foundation-spec.md` + ADR-010（merged） | `claude/dev-645-esu8vv` | Done |
+| DEV-646 | review（S0-D3 ゴールデンテスト基盤 spec） | PR #8 `docs/design/s0-d3-golden-test-spec.md` + `tests/golden/` 16 ケース（merged） | `claude/dev-646-dt1j33` | Done |
+| DEV-624 | implementation（S0-I1 scaffold。codex 候補） | PR #7 3 パッケージ scaffold と CI 必須ゲート有効化（merged） | `dolquis/dev-624-s0-i1-monorepo-scaffold-ci` | Done |
+| DEV-648 | implementation（S0-I2 content-schema。codex 候補） | PR #10 `packages/content-schema` + `scripts/validate-content.mjs`（merged） | `dolquis/dev-648-s0-i2-content-schema-の-zod-スキーマと-validate-contentmjs（codex` | Done |
+| DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | PR #12 `packages/analysis-core` + `tests/golden/descriptive.test.ts`（merged） | `dolquis/dev-649-s0-i3-analysis-core-骨格と平均・中央値・標準偏差（codex-候補）` | Done |
 | DEV-650 | implementation（S0-I4 serve-local。codex 候補） | PR #11 `scripts/serve-local.mjs` + `scripts/build-desktop.mjs`（merged） | `dolquis/dev-650-s0-i4-serve-localmjs・起動バッチ・builddesktop（codex-候補）` | Done |
-| DEV-651 | implementation（S0-I5 UI シェルと教材画面。codex 候補） | —（DEV-648 / DEV-649 に blocked） | — | Backlog |
-| DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | —（DEV-650 / DEV-651 に blocked） | — | Backlog |
+| DEV-651 | implementation（S0-I5 UI シェルと教材画面。codex 候補） | —（DEV-648 / DEV-649 の完了により blocked 解除） | — | Backlog |
+| DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | —（DEV-651 に blocked。DEV-650 は完了済み） | — | Backlog |
 | DEV-647 | Human Gate（S0-H2 PoC-1 実機判定） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
+| DEV-672 | implementation（`docs/project/*` の whitespace 整形債務） | —（GitHub ミラー無し） | — | Backlog |
 
 > 注: 2026-07-26 に S0 縦切りを 10 Issue へ分割起票した（設計 3 / 実装 6 / 人間検証 1）。
 > 分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
-> 着手可能なのは依存を持たない DEV-623 と DEV-645 の 2 件。
+> 設計 3 件（DEV-623 / DEV-645 / DEV-646）と実装 4 件（DEV-624 / DEV-648 / DEV-649 / DEV-650）が
+> 完了し、残る縦切りの実装は DEV-651 と DEV-652、判定は DEV-647 である。
 >
 > 注: DEV-645 はセッション指定ブランチ `claude/dev-645-esu8vv` を使用
 > （Linear 自動命名 `dolquis/dev-645-*` の例外として記録。`AGENTS.md` §6）。
@@ -90,6 +96,7 @@ status: "living"
 | 未起票（DEV-620 配下の設計作業） | review（設計） | PR #2 `docs/design/task-breakdown.md`（merged） | `claude/project-task-organization-0qo1qj` | — |
 | 未起票（同上・追補） | review（設計） | PR #3 オーナー判断 3 件の反映（merged） | `claude/project-task-organization-0qo1qj` | — |
 | 未起票（同上・追補） | review（設計） | PR #4 S0 の 10 分割起票の反映 | `claude/project-task-organization-0qo1qj` | — |
+| 未起票（DEV-621 監査相当） | review（管制塔同期） | PR #13 対応表と 15 章を PR #7〜#12 の実績へ同期 | `claude/project-task-organization-gywaz1` | — |
 
 > 注: PR #2 / #3 / #4 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
 > （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。PR #2 本文の Human gate 3 点は
