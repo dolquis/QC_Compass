@@ -1,0 +1,5 @@
+# MethodEntry / InteractiveLesson 以外のスキーマが導入されるまで、
+# S0 縦切りが参照する相談ケースとサンプルデータの ID をここで管理する。
+knownIds:
+  - case:mean-median
+  - dataset:mean-median

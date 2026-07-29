@@ -5,6 +5,7 @@ import {
   gateExceptionFileSchema,
   interactiveLessonSchema,
   isMethodEntry,
+  knownContentIdFileSchema,
   methodEntrySchema,
   synonymFileSchema,
   type ContentEntry,
@@ -434,7 +435,6 @@ export function validateContentDocuments(
   for (const { document, entry } of validatedDocuments) {
     const requiredArrays = isMethodEntry(entry)
       ? [
-          "aliases",
           "searchTerms",
           "problemIntents",
           "dataRequirements",
@@ -448,8 +448,6 @@ export function validateContentDocuments(
           "excel",
           "formulas",
           "caseIds",
-          "lessonIds",
-          "recipeIds",
           "references",
         ]
       : [
@@ -458,7 +456,6 @@ export function validateContentDocuments(
           "metrics",
           "observations",
           "pitfalls",
-          "comparison",
           "excelLinks",
           "conclusion.takeaways",
           "conclusion.relatedMethodIds",
@@ -875,6 +872,23 @@ export async function validateContentDirectory(
   const documents: ContentDocument[] = [];
   const initialFindings: ValidationFinding[] = [];
   const knownIds = new Set<string>(options.knownIds ?? []);
+  const knownIdFile = knownContentIdFileSchema.safeParse(
+    (await readOptionalYaml(resolve(contentRoot, "known-ids.yml"))) ?? {
+      knownIds: [],
+    },
+  );
+  if (knownIdFile.success) {
+    knownIdFile.data.knownIds.forEach((id) => knownIds.add(id));
+  } else {
+    initialFindings.push({
+      code: "CONTENT-REQ-001",
+      severity: "error",
+      relativePath: "content/known-ids.yml",
+      fieldPath: "(root)",
+      message:
+        "既知 ID 一覧の形式が不正です。case / dataset / recipe の ID を確認してください",
+    });
+  }
   for (const path of await collectMarkdown(contentRoot)) {
     const relativePath = `content/${relative(contentRoot, path).replaceAll("\\", "/")}`;
     const parsed = parseMarkdown(await readFile(path, "utf8"), relativePath);

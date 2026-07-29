@@ -13,12 +13,14 @@ import {
   sampleStdDev,
 } from "./index.js";
 
+const GENERAL_DEFINITION = { mode: "general" } as const;
+
 describe("descriptive", () => {
   it("returns all S0 descriptive statistics without mutating its input", () => {
     const values = [1, 2, 3, 4] as const;
     const snapshot = [...values];
 
-    const result = descriptive(values, "reject");
+    const result = descriptive(values, "reject", GENERAL_DEFINITION);
 
     expect(values).toEqual(snapshot);
     expect(result.value).toEqual({
@@ -30,6 +32,7 @@ describe("descriptive", () => {
       min: 1,
       max: 4,
       range: 3,
+      interquartileRange: 1.5,
       sampleVariance: 5 / 3,
       populationVariance: 1.25,
       sampleStdDev: Math.sqrt(5 / 3),
@@ -37,7 +40,10 @@ describe("descriptive", () => {
     });
     expect(result.metadata.contractVersion).toBe(DATA_CONTRACT_VERSION);
     expect(result.metadata.missingPolicy).toBe("reject");
-    expect(result.metadata.definitionMode).toBe("not-applicable");
+    expect(result.metadata.definitionMode).toBe("general");
+    expect(result.metadata.parameters).toEqual({
+      interquartileRangeDefinition: "hyndman-fan-type-7",
+    });
     expect(result.metadata.calculatedAt).not.toBe(
       "1970-01-01T00:00:00.000Z",
     );
@@ -46,9 +52,28 @@ describe("descriptive", () => {
     );
   });
 
+  it("IQR の定義モードと Excel 版をメタデータへ記録する", () => {
+    const result = descriptive([1, 2, 3, 4], "reject", {
+      mode: "excel",
+      excelVersion: "microsoft-365",
+    });
+
+    expect(result.metadata).toMatchObject({
+      definitionMode: "excel",
+      excelVersion: "microsoft-365",
+      parameters: {
+        interquartileRangeDefinition: "hyndman-fan-type-7",
+      },
+    });
+  });
+
   it("requires an explicit missing-value policy", () => {
-    const omitted = descriptive([10, null, 20], "omit");
-    const rejected = descriptive([10, null, 20], "reject");
+    const omitted = descriptive([10, null, 20], "omit", GENERAL_DEFINITION);
+    const rejected = descriptive(
+      [10, null, 20],
+      "reject",
+      GENERAL_DEFINITION,
+    );
 
     expect(omitted.value?.count).toBe(2);
     expect(omitted.value?.missingCount).toBe(1);
@@ -61,9 +86,17 @@ describe("descriptive", () => {
   });
 
   it("returns structured errors for empty and non-finite inputs", () => {
-    const empty = descriptive([], "reject");
-    const allMissing = descriptive([null, null], "omit");
-    const nonFinite = descriptive([1, Number.NaN], "reject");
+    const empty = descriptive([], "reject", GENERAL_DEFINITION);
+    const allMissing = descriptive(
+      [null, null],
+      "omit",
+      GENERAL_DEFINITION,
+    );
+    const nonFinite = descriptive(
+      [1, Number.NaN],
+      "reject",
+      GENERAL_DEFINITION,
+    );
 
     expect(empty.value).toBeUndefined();
     expect(empty.warnings[0]?.code).toBe("STAT-INPUT-001");
@@ -78,11 +111,12 @@ describe("descriptive", () => {
   });
 
   it("keeps composite results when only sample statistics are undefined", () => {
-    const result = descriptive([42.5], "reject");
+    const result = descriptive([42.5], "reject", GENERAL_DEFINITION);
 
     expect(result.value?.sampleVariance).toBeNull();
     expect(result.value?.sampleStdDev).toBeNull();
     expect(result.value?.populationVariance).toBe(0);
+    expect(result.value?.interquartileRange).toBe(0);
     expect(result.warnings.map(({ code }) => code)).toEqual([
       "STAT-DF-002",
       "STAT-SIZE-001",
@@ -90,7 +124,7 @@ describe("descriptive", () => {
   });
 
   it("reports a constant series and supplies alternatives for every advisory", () => {
-    const result = descriptive([7, 7, 7], "reject");
+    const result = descriptive([7, 7, 7], "reject", GENERAL_DEFINITION);
 
     expect(result.value?.populationStdDev).toBe(0);
     expect(result.warnings.map(({ code }) => code)).toEqual([
@@ -103,8 +137,8 @@ describe("descriptive", () => {
   });
 
   it("keeps calculation values deterministic and JSON round-trip safe", () => {
-    const first = descriptive([3, 1, 2], "reject");
-    const second = descriptive([3, 1, 2], "reject");
+    const first = descriptive([3, 1, 2], "reject", GENERAL_DEFINITION);
+    const second = descriptive([3, 1, 2], "reject", GENERAL_DEFINITION);
     const serialized = JSON.stringify(first);
     const withoutTimestamp = (result: typeof first) => ({
       ...result,
@@ -186,12 +220,12 @@ describe("public registries", () => {
 
   it("keeps runtime warnings complete and aligned with the registry", () => {
     const warnings = [
-      ...descriptive([], "reject").warnings,
-      ...descriptive([null], "reject").warnings,
-      ...descriptive([Number.NaN], "reject").warnings,
+      ...descriptive([], "reject", GENERAL_DEFINITION).warnings,
+      ...descriptive([null], "reject", GENERAL_DEFINITION).warnings,
+      ...descriptive([Number.NaN], "reject", GENERAL_DEFINITION).warnings,
       ...sampleStdDev([1], "reject").warnings,
-      ...descriptive([1], "reject").warnings,
-      ...descriptive([1, 1], "reject").warnings,
+      ...descriptive([1], "reject", GENERAL_DEFINITION).warnings,
+      ...descriptive([1, 1], "reject", GENERAL_DEFINITION).warnings,
     ];
     const warningByCode = new Map(
       warnings.map((warning) => [warning.code, warning]),
@@ -230,7 +264,7 @@ describe("public registries", () => {
   });
 
   it("uses the public assumption labels in runtime results", () => {
-    const result = descriptive([1, null], "omit");
+    const result = descriptive([1, null], "omit", GENERAL_DEFINITION);
 
     for (const assumption of result.assumptions) {
       const definition =
