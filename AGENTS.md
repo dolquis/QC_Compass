@@ -58,10 +58,12 @@ pnpm typecheck       # 全 workspace の TypeScript 検査
 pnpm test            # 全 workspace の Vitest
 pnpm test:coverage   # 全 workspace と scripts の V8 coverage
 pnpm test:performance # analysis-core の 50,000 行性能ガード＋傾向観測ベンチマーク
-pnpm validate:content # scaffold ゲート（品質ゲート本体は S0-I2 で実装）
-pnpm test:numerical  # scaffold ゲート（ゴールデンテスト本体は S0-I3 で実装）
-pnpm build:desktop   # Vite app と VERSION.json の中間ビルド（配布物ではない）
-pnpm serve:local     # 未実装を明示して失敗する scaffold stub（S0-I4 / DEV-650）
+pnpm test:e2e        # Playwright E2E（Chrome / Edge、外部通信ゼロ検査）
+pnpm check:external-urls # 実行時ソースの外部 URL 検査
+pnpm validate:content # コンテンツスキーマ検証・品質ゲート
+pnpm test:numerical  # Excel / R / NIST 基準値によるゴールデンテスト
+pnpm build:desktop   # 外部 URL 検査後に dist/desktop を生成
+pnpm serve:local     # 127.0.0.1:4280 固定ポートのローカル起動
 ```
 
 ### 4.2 S0 縦切りで段階的に実体化するコマンド（技術仕様書 21.1）
@@ -98,8 +100,9 @@ pnpm test:e2e           # Playwright E2E（Chrome / Edge 相当）
 ### CI（`.github/workflows/`）
 
 - `ci.yml` — pnpm ワークスペースの lint / typecheck / V8 coverage / 性能測定 /
-  validate:content / test:numerical。性能テストは共有ランナーのばらつきを考慮した 500 ms の
-  回帰ガードとし、ベンチマーク値そのものは合否閾値に使わず傾向観測用のログへ残す。
+  validate:content / test:numerical、および Chrome / Edge の Playwright E2E。性能テストは
+  共有ランナーのばらつきを考慮した 500 ms の回帰ガードとし、ベンチマーク値そのものは
+  合否閾値に使わず傾向観測用のログへ残す。E2E 失敗時は trace を artifact として保存する。
 - `docs.yml` — textlint + prh、および typos（PR / 手動）。
 - `gitleaks.yml` — 秘密情報スキャン（PR / `main` への push）。
 
@@ -352,8 +355,9 @@ Bootstrap 段階では repo 同梱の MCP 設定を持たない（実装フェ�
   `pnpm typecheck`、`pnpm test`、`pnpm validate:content`、`pnpm test:numerical` を使う。
   Markdown の変更では `pnpm lint:docs` も実行する。汎用の format スクリプトは存在せず、
   Markdown の自動修正に限って `pnpm lint:docs:fix` を使う。
-- `pnpm build:desktop` は Vite 出力と `dist/desktop/VERSION.json` を生成する中間ビルドである。
-  `pnpm serve:local` は DEV-650 まで意図的に失敗する scaffold stub である。
+- `pnpm build:desktop` は実行時ソースの外部 URL を検査してから `dist/desktop` を生成する。
+  `pnpm serve:local` は `127.0.0.1:4280` のみに bind し、`pnpm test:e2e` は Chrome / Edge で
+  教材操作と外部通信ゼロを検証する。
 - タスク完了時は §6.1 と `pre-pr-self-review` に従い、`origin/main` との merge-base から
   作業ツリーまでを確認する。統計計算では、実装前に出所と許容誤差を記録した
   `tests/golden/` の期待値を用意する。

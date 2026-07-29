@@ -46,7 +46,9 @@ docs/                    正典ドキュメント（企画・要件・技術仕�
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm lint:docs   # 日本語ドキュメント lint（textlint + prh）
+pnpm lint:docs            # 日本語ドキュメント lint（textlint + prh）
+pnpm check:external-urls # 実行時ソースの外部 URL 検査
+pnpm test:e2e            # Chrome / Edge のローカル E2E
 ```
 
 ## PC 版のビルドと起動

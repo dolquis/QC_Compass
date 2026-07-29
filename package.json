@@ -18,13 +18,16 @@
     "test": "pnpm -r test && vitest run scripts",
     "test:coverage": "pnpm -r test:coverage && vitest run --coverage --coverage.reportsDirectory=coverage/scripts scripts",
     "test:performance": "vitest run tests/performance/descriptive.performance.test.ts && vitest bench --run tests/performance/descriptive.bench.ts",
+    "test:e2e": "playwright test",
+    "check:external-urls": "node scripts/check-external-urls.mjs",
     "validate:content": "node --experimental-strip-types scripts/validate-content.mjs",
     "test:numerical": "vitest run tests/golden",
-    "build:desktop": "node --experimental-strip-types scripts/build-desktop.mjs",
+    "build:desktop": "pnpm check:external-urls && node --experimental-strip-types scripts/build-desktop.mjs",
     "serve:local": "node scripts/serve-local.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "1.62.0",
     "@qc-compass/analysis-core": "workspace:*",
     "@types/node": "24.13.3",
     "@vitest/coverage-v8": "4.1.10",
