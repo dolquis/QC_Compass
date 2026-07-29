@@ -1,20 +1,21 @@
 import {
   ANALYSIS_ENGINE_VERSION,
+  ASSUMPTION_DEFINITIONS,
   DATA_CONTRACT_VERSION,
+  DIAGNOSTIC_DEFINITIONS,
   type AnalysisResult,
   type AnalysisWarning,
   type AssumptionStatus,
   type CalculationMetadata,
   type DescriptiveSummary,
-  type DiagnosticCode,
   type DiagnosticValue,
-  type MissingPolicy,
   type NumericInput,
+  type S0AssumptionId,
+  type S0DiagnosticCode,
   type StatisticKey,
+  type UnivariateMissingPolicy,
 } from "./contracts.js";
 
-// 計算コアは時計を参照しない純粋関数なので、S0 では「時刻未記録」を epoch で表す。
-const DETERMINISTIC_CALCULATION_TIME = "1970-01-01T00:00:00.000Z";
 const SMALL_SAMPLE_THRESHOLD = 30;
 
 interface PreparedInput {
@@ -22,7 +23,6 @@ interface PreparedInput {
   rowCount: number;
   missingCount: number;
   nonFiniteCount: number;
-  excludedCount: number;
 }
 
 interface ComputedSummary {
@@ -52,13 +52,13 @@ const FIELD_BY_STATISTIC: Record<
 
 function metadata(
   statistic: StatisticKey,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
   prepared: PreparedInput,
 ): CalculationMetadata {
   return {
     contractVersion: DATA_CONTRACT_VERSION,
     engineVersion: ANALYSIS_ENGINE_VERSION,
-    calculatedAt: DETERMINISTIC_CALCULATION_TIME,
+    calculatedAt: new Date().toISOString(),
     statistic,
     definitionMode: "not-applicable",
     missingPolicy,
@@ -66,7 +66,7 @@ function metadata(
       rowCount: prepared.rowCount,
       usedCount: prepared.values.length,
       missingCount: prepared.missingCount,
-      excludedCount: prepared.excludedCount,
+      excludedCount: 0,
       columnRoles: { value: "measurement" },
     },
     parameters: {},
@@ -90,56 +90,62 @@ function diagnostics(prepared: PreparedInput): DiagnosticValue[] {
     {
       id: "diag:excluded-count",
       label: "除外した値の件数",
-      value: prepared.excludedCount,
+      value: 0,
       unit: "件",
     },
   ];
 }
 
+function assumption(
+  id: S0AssumptionId,
+  state: AssumptionStatus["state"],
+  basis: string,
+): AssumptionStatus {
+  return {
+    ...ASSUMPTION_DEFINITIONS[id],
+    state,
+    basis,
+  };
+}
+
 function assumptions(prepared: PreparedInput): AssumptionStatus[] {
   return [
-    {
-      id: "assume:no-missing",
-      label: "欠損値がない",
-      state: prepared.missingCount === 0 ? "satisfied" : "violated",
-      basis:
-        prepared.missingCount === 0
-          ? "入力に欠損値はありません"
-          : `入力に欠損値が ${prepared.missingCount} 件あります`,
-    },
-    {
-      id: "assume:numeric-scale",
-      label: "数値尺度である",
-      state: prepared.nonFiniteCount === 0 ? "satisfied" : "violated",
-      basis:
-        prepared.nonFiniteCount === 0
-          ? "計算対象はすべて有限な数値です"
-          : `有限でない数値が ${prepared.nonFiniteCount} 件あります`,
-    },
-    {
-      id: "assume:independent-observations",
-      label: "観測が独立している",
-      state: "unverified",
-      basis: "値の配列だけから観測の独立性は判定できません",
-    },
-    {
-      id: "assume:normality",
-      label: "母集団が正規分布に従う",
-      state: "unverified",
-      basis: "この記述統計では正規性を検定しません",
-    },
+    assumption(
+      "assume:no-missing",
+      prepared.missingCount === 0 ? "satisfied" : "violated",
+      prepared.missingCount === 0
+        ? "入力に欠損値はありません"
+        : `入力に欠損値が ${prepared.missingCount} 件あります`,
+    ),
+    assumption(
+      "assume:numeric-scale",
+      prepared.nonFiniteCount === 0 ? "satisfied" : "violated",
+      prepared.nonFiniteCount === 0
+        ? "計算対象はすべて有限な数値です"
+        : `有限でない数値が ${prepared.nonFiniteCount} 件あります`,
+    ),
+    assumption(
+      "assume:independent-observations",
+      "unverified",
+      "値の配列だけから観測の独立性は判定できません",
+    ),
+    assumption(
+      "assume:normality",
+      "unverified",
+      "この記述統計では正規性を検定しません",
+    ),
   ];
 }
 
 function warning(
-  code: DiagnosticCode,
+  code: S0DiagnosticCode,
   detail: Record<string, number> = {},
 ): AnalysisWarning {
   switch (code) {
     case "STAT-INPUT-001":
       return {
         code,
-        severity: "error",
+        severity: DIAGNOSTIC_DEFINITIONS[code].severity,
         what: "入力が空、または計算に使える値がありません。",
         impact: "記述統計量を計算できないため、結果は返しません。",
         checkPoints: ["対象列と欠損値の扱いを確認してください。"],
@@ -149,7 +155,7 @@ function warning(
     case "STAT-MISS-001":
       return {
         code,
-        severity: "error",
+        severity: DIAGNOSTIC_DEFINITIONS[code].severity,
         what: "欠損値を含む入力に missingPolicy = reject が指定されています。",
         impact: "欠損値を暗黙に除外せず、結果は返しません。",
         checkPoints: ["欠損の発生理由と、除外してよい値かを確認してください。"],
@@ -159,7 +165,7 @@ function warning(
     case "STAT-NUM-001":
       return {
         code,
-        severity: "error",
+        severity: DIAGNOSTIC_DEFINITIONS[code].severity,
         what: "入力または計算結果に NaN か Infinity が含まれています。",
         impact: "有限な統計量を保証できないため、結果は返しません。",
         checkPoints: ["入力値が有限な数値であることを確認してください。"],
@@ -169,7 +175,7 @@ function warning(
     case "STAT-DF-001":
       return {
         code,
-        severity: "error",
+        severity: DIAGNOSTIC_DEFINITIONS[code].severity,
         what: "標本統計量に必要な 2 件以上の値がありません。",
         impact: "自由度が不足するため、この統計量は返しません。",
         checkPoints: ["有効な値が 2 件以上あるか確認してください。"],
@@ -179,7 +185,7 @@ function warning(
     case "STAT-DF-002":
       return {
         code,
-        severity: "warning",
+        severity: DIAGNOSTIC_DEFINITIONS[code].severity,
         what: "標本分散と標本標準偏差に必要な自由度が不足しています。",
         impact:
           "複合結果の sampleVariance と sampleStdDev は null です。ほかの統計量は利用できます。",
@@ -196,7 +202,7 @@ function warning(
     case "STAT-SIZE-001":
       return {
         code,
-        severity: "warning",
+        severity: DIAGNOSTIC_DEFINITIONS[code].severity,
         what: `有効な値が ${String(detail.sampleSize ?? 0)} 件で、S0 の目安である 30 件を下回っています。`,
         impact: "少数データでは外れ値や個々の観測の影響が大きくなります。",
         checkPoints: ["元データの分布と個々の値も併せて確認してください。"],
@@ -212,7 +218,7 @@ function warning(
     case "STAT-CONST-001":
       return {
         code,
-        severity: "warning",
+        severity: DIAGNOSTIC_DEFINITIONS[code].severity,
         what: "有効な値がすべて同一で、ばらつきが 0 です。",
         impact: "分散や標準偏差だけではデータの取り違えを判別できません。",
         checkPoints: ["入力範囲、測定分解能、転記方法を確認してください。"],
@@ -231,11 +237,17 @@ function warning(
 
 function prepareInput(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
+  allowEmpty = false,
 ): {
   prepared: PreparedInput;
   error?: AnalysisWarning;
 } {
+  if (missingPolicy !== "reject" && missingPolicy !== "omit") {
+    throw new TypeError(
+      "S0 の単変量統計では missingPolicy に reject または omit を指定してください",
+    );
+  }
   const source = Array.from(input);
   const missingCount = source.filter((value) => value === null).length;
   const numericValues = source.filter(
@@ -250,7 +262,6 @@ function prepareInput(
     rowCount: source.length,
     missingCount,
     nonFiniteCount,
-    excludedCount: missingPolicy === "reject" ? 0 : missingCount,
   };
 
   if (nonFiniteCount > 0) {
@@ -265,7 +276,7 @@ function prepareInput(
       error: warning("STAT-MISS-001", { missingCount }),
     };
   }
-  if (values.length === 0) {
+  if (values.length === 0 && !allowEmpty) {
     return {
       prepared,
       error: warning("STAT-INPUT-001", {
@@ -379,7 +390,7 @@ function advisoryWarnings(
 
 function errorResult<T>(
   statistic: StatisticKey,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
   prepared: PreparedInput,
   error: AnalysisWarning,
 ): AnalysisResult<T> {
@@ -393,7 +404,7 @@ function errorResult<T>(
 
 export function descriptive(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
 ): AnalysisResult<DescriptiveSummary> {
   const { prepared, error } = prepareInput(input, missingPolicy);
   if (error) {
@@ -426,12 +437,30 @@ export function descriptive(
 
 function scalar(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
   statistic: ScalarStatistic,
 ): AnalysisResult<number> {
-  const { prepared, error } = prepareInput(input, missingPolicy);
+  const isCountStatistic =
+    statistic === "count" || statistic === "missing-count";
+  const { prepared, error } = prepareInput(
+    input,
+    missingPolicy,
+    isCountStatistic,
+  );
   if (error) {
     return errorResult(statistic, missingPolicy, prepared, error);
+  }
+  if (isCountStatistic) {
+    return {
+      value:
+        statistic === "count"
+          ? prepared.values.length
+          : prepared.missingCount,
+      warnings: [],
+      assumptions: assumptions(prepared),
+      diagnostics: diagnostics(prepared),
+      metadata: metadata(statistic, missingPolicy, prepared),
+    };
   }
   if (
     statistic === "sample-stddev" &&
@@ -467,42 +496,42 @@ function scalar(
 
 export function count(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
 ): AnalysisResult<number> {
   return scalar(input, missingPolicy, "count");
 }
 
 export function missingCount(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
 ): AnalysisResult<number> {
   return scalar(input, missingPolicy, "missing-count");
 }
 
 export function mean(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
 ): AnalysisResult<number> {
   return scalar(input, missingPolicy, "mean");
 }
 
 export function median(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
 ): AnalysisResult<number> {
   return scalar(input, missingPolicy, "median");
 }
 
 export function sampleStdDev(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
 ): AnalysisResult<number> {
   return scalar(input, missingPolicy, "sample-stddev");
 }
 
 export function populationStdDev(
   input: NumericInput,
-  missingPolicy: MissingPolicy,
+  missingPolicy: UnivariateMissingPolicy,
 ): AnalysisResult<number> {
   return scalar(input, missingPolicy, "population-stddev");
 }

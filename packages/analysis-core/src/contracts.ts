@@ -82,20 +82,31 @@ export type DefinitionOptions =
 export type DefinitionModeTag = "general" | "excel" | "not-applicable";
 
 export type MissingPolicy = "reject" | "omit" | "pairwise" | "listwise";
+export type UnivariateMissingPolicy = Extract<
+  MissingPolicy,
+  "reject" | "omit"
+>;
+
+export const DESCRIPTIVE_STATISTIC_KEYS = [
+  "count",
+  "missing-count",
+  "mean",
+  "median",
+  "sample-variance",
+  "population-variance",
+  "sample-stddev",
+  "population-stddev",
+  "min",
+  "max",
+  "range",
+  "sum",
+] as const;
+
+export type DescriptiveStatisticKey =
+  (typeof DESCRIPTIVE_STATISTIC_KEYS)[number];
 
 export type StatisticKey =
-  | "count"
-  | "missing-count"
-  | "mean"
-  | "median"
-  | "sample-variance"
-  | "population-variance"
-  | "sample-stddev"
-  | "population-stddev"
-  | "min"
-  | "max"
-  | "range"
-  | "sum"
+  | DescriptiveStatisticKey
   | "descriptive-summary";
 
 export interface InputSummary {
@@ -205,6 +216,8 @@ export const DIAGNOSTIC_DEFINITIONS = {
   },
 } as const satisfies Record<string, DiagnosticDefinition>;
 
+export type S0DiagnosticCode = keyof typeof DIAGNOSTIC_DEFINITIONS;
+
 export const ASSUMPTION_DEFINITIONS = {
   "assume:no-missing": {
     id: "assume:no-missing",
@@ -223,6 +236,8 @@ export const ASSUMPTION_DEFINITIONS = {
     label: "母集団が正規分布に従う",
   },
 } as const satisfies Record<string, AssumptionDefinition>;
+
+export type S0AssumptionId = keyof typeof ASSUMPTION_DEFINITIONS;
 
 export const DEFINITION_SENSITIVE_STATISTICS: readonly StatisticKey[] =
   Object.freeze([]);

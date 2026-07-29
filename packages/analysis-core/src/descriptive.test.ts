@@ -38,6 +38,12 @@ describe("descriptive", () => {
     expect(result.metadata.contractVersion).toBe(DATA_CONTRACT_VERSION);
     expect(result.metadata.missingPolicy).toBe("reject");
     expect(result.metadata.definitionMode).toBe("not-applicable");
+    expect(result.metadata.calculatedAt).not.toBe(
+      "1970-01-01T00:00:00.000Z",
+    );
+    expect(Number.isNaN(Date.parse(result.metadata.calculatedAt))).toBe(
+      false,
+    );
   });
 
   it("requires an explicit missing-value policy", () => {
@@ -46,6 +52,8 @@ describe("descriptive", () => {
 
     expect(omitted.value?.count).toBe(2);
     expect(omitted.value?.missingCount).toBe(1);
+    expect(omitted.metadata.input.missingCount).toBe(1);
+    expect(omitted.metadata.input.excludedCount).toBe(0);
     expect(rejected.value).toBeUndefined();
     expect(rejected.warnings.map(({ code }) => code)).toEqual([
       "STAT-MISS-001",
@@ -94,12 +102,19 @@ describe("descriptive", () => {
     );
   });
 
-  it("is deterministic and JSON round-trip safe", () => {
+  it("keeps calculation values deterministic and JSON round-trip safe", () => {
     const first = descriptive([3, 1, 2], "reject");
     const second = descriptive([3, 1, 2], "reject");
     const serialized = JSON.stringify(first);
+    const withoutTimestamp = (result: typeof first) => ({
+      ...result,
+      metadata: {
+        ...result.metadata,
+        calculatedAt: "<dynamic>",
+      },
+    });
 
-    expect(second).toEqual(first);
+    expect(withoutTimestamp(second)).toEqual(withoutTimestamp(first));
     expect(serialized).not.toContain("NaN");
     expect(serialized).not.toContain("Infinity");
     expect(JSON.parse(serialized)).toEqual(first);
@@ -116,6 +131,30 @@ describe("individual statistics", () => {
     expect(median(values, "reject").value).toBe(2.5);
     expect(sampleStdDev(values, "reject").value).toBe(Math.sqrt(5 / 3));
     expect(populationStdDev(values, "reject").value).toBe(Math.sqrt(1.25));
+  });
+
+  it("returns count-only values without distribution warnings", () => {
+    const emptyCount = count([], "reject");
+    const allMissing = missingCount([null, null], "omit");
+    const constantCount = count([1, 1, 1], "reject");
+
+    expect(emptyCount.value).toBe(0);
+    expect(allMissing.value).toBe(2);
+    expect(constantCount.warnings).toEqual([]);
+  });
+
+  it("rejects multivariate missing-value policies in S0", () => {
+    const callMean = mean as (
+      input: readonly (number | null)[],
+      policy: string,
+    ) => unknown;
+
+    expect(() => callMean([1, 2], "pairwise")).toThrow(
+      /reject または omit/u,
+    );
+    expect(() => callMean([1, 2], "listwise")).toThrow(
+      /reject または omit/u,
+    );
   });
 
   it("uses the standalone degrees-of-freedom error", () => {
@@ -143,5 +182,64 @@ describe("public registries", () => {
       "assume:independent-observations",
       "assume:normality",
     ]);
+  });
+
+  it("keeps runtime warnings complete and aligned with the registry", () => {
+    const warnings = [
+      ...descriptive([], "reject").warnings,
+      ...descriptive([null], "reject").warnings,
+      ...descriptive([Number.NaN], "reject").warnings,
+      ...sampleStdDev([1], "reject").warnings,
+      ...descriptive([1], "reject").warnings,
+      ...descriptive([1, 1], "reject").warnings,
+    ];
+    const warningByCode = new Map(
+      warnings.map((warning) => [warning.code, warning]),
+    );
+
+    for (const [code, definition] of Object.entries(
+      DIAGNOSTIC_DEFINITIONS,
+    )) {
+      expect(code).toMatch(/^STAT-[A-Z0-9]+-\d{3}$/u);
+      expect(definition.code).toBe(code);
+      expect(definition.summary.trim()).not.toBe("");
+
+      const warning = warningByCode.get(code);
+      expect(warning, `${code} を生成するテスト経路がありません`).toBeDefined();
+      expect(warning?.severity).toBe(definition.severity);
+      expect(warning?.what.trim()).not.toBe("");
+      expect(warning?.impact.trim()).not.toBe("");
+      expect(warning?.checkPoints.length).toBeGreaterThan(0);
+      expect(
+        warning?.checkPoints.every((item) => item.trim().length > 0),
+      ).toBe(true);
+      if (definition.requiresAlternative) {
+        expect(warning?.alternatives.length).toBeGreaterThan(0);
+        expect(
+          warning?.alternatives.every(
+            ({ label, reason }) =>
+              label.trim().length > 0 && reason.trim().length > 0,
+          ),
+        ).toBe(true);
+      }
+    }
+
+    expect(new Set(Object.keys(DIAGNOSTIC_DEFINITIONS)).size).toBe(
+      Object.keys(DIAGNOSTIC_DEFINITIONS).length,
+    );
+  });
+
+  it("uses the public assumption labels in runtime results", () => {
+    const result = descriptive([1, null], "omit");
+
+    for (const assumption of result.assumptions) {
+      const definition =
+        ASSUMPTION_DEFINITIONS[
+          assumption.id as keyof typeof ASSUMPTION_DEFINITIONS
+        ];
+      expect(definition).toBeDefined();
+      expect(assumption.label).toBe(definition?.label);
+      expect(assumption.basis.trim()).not.toBe("");
+    }
   });
 });

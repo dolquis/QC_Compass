@@ -5,28 +5,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  DESCRIPTIVE_STATISTIC_KEYS,
   descriptive,
+  type DescriptiveStatisticKey,
   type DescriptiveSummary,
-  type MissingPolicy,
+  type UnivariateMissingPolicy,
 } from "@qc-compass/analysis-core";
 import type { AnySchema } from "ajv";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { describe, expect, it } from "vitest";
 
-type GoldenStatistic =
-  | "count"
-  | "missing-count"
-  | "sum"
-  | "mean"
-  | "median"
-  | "min"
-  | "max"
-  | "range"
-  | "sample-variance"
-  | "population-variance"
-  | "sample-stddev"
-  | "population-stddev";
+type GoldenStatistic = DescriptiveStatisticKey;
 
 interface ValueExpectation {
   statistic: GoldenStatistic;
@@ -35,6 +25,13 @@ interface ValueExpectation {
   tolerance: {
     kind: "absolute" | "relative";
     value: number;
+  };
+  origin: Record<string, unknown>;
+  calibration?: {
+    referenceAlgorithm: string;
+    referenceLre: number | null;
+    rejectedAlgorithm?: string;
+    rejectedLre?: number | null;
   };
 }
 
@@ -47,20 +44,30 @@ interface NullExpectation {
   };
 }
 
+interface PendingExpectation {
+  statistic: GoldenStatistic;
+  kind: "pending";
+  note?: string;
+}
+
 type GoldenExpectation = ValueExpectation | NullExpectation;
 
-interface GoldenCase {
+interface GoldenCaseBase {
   caseId: string;
   title: string;
-  status: "certified";
   target: "descriptive";
   input: {
     file: string;
     column: string;
     rowCount: number;
   };
+  dataProvenance: Record<string, unknown>;
+}
+
+interface CertifiedGoldenCase extends GoldenCaseBase {
+  status: "certified";
   conditions: {
-    missingPolicy: MissingPolicy;
+    missingPolicy: UnivariateMissingPolicy;
     definitionMode: "not-applicable";
   };
   result: {
@@ -74,7 +81,19 @@ interface GoldenCase {
   expectedWarnings: string[];
 }
 
-const FIELD_BY_STATISTIC: Record<GoldenStatistic, keyof DescriptiveSummary> = {
+interface PendingGoldenCase extends GoldenCaseBase {
+  status: "pending";
+  resolvedBy: string;
+  conditions: {
+    missingPolicy: UnivariateMissingPolicy;
+    definitionMode: "general" | "excel" | "not-applicable";
+  };
+  expectations: PendingExpectation[];
+}
+
+type GoldenCase = CertifiedGoldenCase | PendingGoldenCase;
+
+const FIELD_BY_STATISTIC = {
   count: "count",
   "missing-count": "missingCount",
   sum: "sum",
@@ -87,14 +106,17 @@ const FIELD_BY_STATISTIC: Record<GoldenStatistic, keyof DescriptiveSummary> = {
   "population-variance": "populationVariance",
   "sample-stddev": "sampleStdDev",
   "population-stddev": "populationStdDev",
-};
+} as const satisfies Record<GoldenStatistic, keyof DescriptiveSummary>;
 
-const REQUIRED_STATISTICS = Object.keys(
-  FIELD_BY_STATISTIC,
-) as GoldenStatistic[];
 const goldenRoot = dirname(fileURLToPath(import.meta.url));
 const descriptiveRoot = join(goldenRoot, "descriptive");
 const schemaPath = join(goldenRoot, "schema", "golden-case.schema.json");
+const pendingExamplePath = join(
+  goldenRoot,
+  "schema",
+  "examples",
+  "pending-handoff.example.json",
+);
 const goldenSchema = JSON.parse(
   readFileSync(schemaPath, "utf8"),
 ) as AnySchema;
@@ -105,6 +127,23 @@ const schemaValidator = new Ajv2020({
 addFormats(schemaValidator);
 const validateGoldenCase =
   schemaValidator.compile<GoldenCase>(goldenSchema);
+
+function validateTolerance(
+  expectation: ValueExpectation,
+  caseId: string,
+): void {
+  const expected = Number(expectation.expected);
+  if (!Number.isFinite(expected)) {
+    throw new TypeError(
+      `GOLD-TOL-001: ${caseId} / ${expectation.statistic} の期待値が有限数ではありません`,
+    );
+  }
+  if (expectation.tolerance.kind === "relative" && expected === 0) {
+    throw new TypeError(
+      `GOLD-TOL-001: ${caseId} / ${expectation.statistic} は期待値 0 に相対許容差を指定できません`,
+    );
+  }
+}
 
 function loadCases(): Array<{ directory: string; goldenCase: GoldenCase }> {
   return readdirSync(descriptiveRoot, { withFileTypes: true })
@@ -118,7 +157,15 @@ function loadCases(): Array<{ directory: string; goldenCase: GoldenCase }> {
           `GOLD-SCHEMA-001: ${expectedPath}\n${JSON.stringify(validateGoldenCase.errors)}`,
         );
       }
-      return { directory, goldenCase: parsed as GoldenCase };
+      const goldenCase = parsed as GoldenCase;
+      if (goldenCase.status === "certified") {
+        for (const expectation of goldenCase.expectations) {
+          if (expectation.kind === "value") {
+            validateTolerance(expectation, goldenCase.caseId);
+          }
+        }
+      }
+      return { directory, goldenCase };
     });
 }
 
@@ -168,22 +215,32 @@ function correctDigits(actual: number, expected: number): number {
 function compareValue(
   actual: number,
   expectation: ValueExpectation,
-  caseId: string,
+  goldenCase: CertifiedGoldenCase,
+  inputPath: string,
 ): void {
   const expected = Number(expectation.expected);
   const difference = Math.abs(actual - expected);
+  const relativeError =
+    expected === 0 ? null : difference / Math.abs(expected);
   const limit =
     expectation.tolerance.kind === "absolute"
       ? expectation.tolerance.value
       : expectation.tolerance.value * Math.abs(expected);
+  const referenceLre =
+    expectation.calibration?.referenceLre ?? "not-recorded";
+  const referenceAlgorithm =
+    expectation.calibration?.referenceAlgorithm ?? "not-recorded";
 
-  expect(
+  expect.soft(
     difference <= limit,
     [
-      `GOLD-VALUE-001: ${caseId} / ${expectation.statistic}`,
+      `GOLD-VALUE-001: ${goldenCase.caseId} / ${expectation.statistic}`,
+      `origin=${JSON.stringify(expectation.origin)}`,
       `actual=${actual}, expected=${expectation.expected}`,
-      `difference=${difference}, limit=${limit}`,
-      `LRE=${correctDigits(actual, expected)}`,
+      `difference=${difference}, relativeError=${relativeError ?? "not-applicable"}, tolerance=${expectation.tolerance.kind}:${expectation.tolerance.value}, limit=${limit}`,
+      `LRE(actual)=${correctDigits(actual, expected)}, LRE(reference)=${referenceLre}, referenceAlgorithm=${referenceAlgorithm}`,
+      `input=${inputPath}, rows=${goldenCase.input.rowCount}`,
+      `missingPolicy=${goldenCase.conditions.missingPolicy}, definitionMode=${goldenCase.conditions.definitionMode}`,
     ].join("\n"),
   ).toBe(true);
 }
@@ -202,70 +259,139 @@ function containsOnlyFiniteValues(value: unknown): boolean {
 }
 
 const cases = loadCases();
+const certifiedCases = cases.filter(
+  (
+    entry,
+  ): entry is { directory: string; goldenCase: CertifiedGoldenCase } =>
+    entry.goldenCase.status === "certified",
+);
+const pendingCases = cases.filter(
+  (
+    entry,
+  ): entry is { directory: string; goldenCase: PendingGoldenCase } =>
+    entry.goldenCase.status === "pending",
+);
 
-describe.each(cases)("$goldenCase.caseId", ({ directory, goldenCase }) => {
-  it(goldenCase.title, () => {
-    const inputPath = join(directory, goldenCase.input.file);
-    const values = readValues(
-      inputPath,
-      goldenCase.input.column,
-      goldenCase.input.rowCount,
-    );
-    const snapshot = [...values];
-    const result = descriptive(values, goldenCase.conditions.missingPolicy);
+for (const { goldenCase } of pendingCases) {
+  it.skip(
+    `GOLD-PEND-001: ${goldenCase.caseId} は ${goldenCase.resolvedBy} の期待値採取待ち`,
+    () => undefined,
+  );
+}
 
-    expect(values, "GOLD-INV-001: 入力配列が変更されました").toEqual(snapshot);
-    expect(
-      containsOnlyFiniteValues(result.value),
-      "GOLD-INV-001: 結果に NaN または Infinity があります",
-    ).toBe(true);
-    expect(result.warnings.map(({ code }) => code).sort()).toEqual(
-      [...goldenCase.expectedWarnings].sort(),
-    );
+describe.each(certifiedCases)(
+  "$goldenCase.caseId",
+  ({ directory, goldenCase }) => {
+    it(goldenCase.title, () => {
+      const inputPath = join(directory, goldenCase.input.file);
+      const values = readValues(
+        inputPath,
+        goldenCase.input.column,
+        goldenCase.input.rowCount,
+      );
+      const snapshot = [...values];
+      const result = descriptive(
+        values,
+        goldenCase.conditions.missingPolicy,
+      );
 
-    if (goldenCase.result.kind === "value-omitted") {
-      expect(result.value, "GOLD-SHAPE-001: value が省略されていません").toBeUndefined();
-      expect(
-        result.warnings.some(
-          ({ code, severity }) =>
-            code === goldenCase.result.diagnostic?.code && severity === "error",
-        ),
+      expect.soft(
+        values,
+        "GOLD-INV-001: 入力配列が変更されました",
+      ).toEqual(snapshot);
+      expect.soft(
+        containsOnlyFiniteValues(result.value),
+        "GOLD-INV-001: 結果に NaN または Infinity があります",
       ).toBe(true);
-      return;
-    }
+      expect.soft(
+        result.warnings.map(({ code }) => code).sort(),
+        `GOLD-WARN-001: ${goldenCase.caseId} の警告コードが一致しません`,
+      ).toEqual([...goldenCase.expectedWarnings].sort());
 
-    expect(result.value, "GOLD-SHAPE-001: value がありません").toBeDefined();
-    for (const expectation of goldenCase.expectations) {
-      const field = FIELD_BY_STATISTIC[expectation.statistic];
-      const actual = result.value?.[field];
-      if (expectation.kind === "null") {
-        expect(actual, `GOLD-SHAPE-001: ${expectation.statistic}`).toBeNull();
-        expect(
+      if (goldenCase.result.kind === "value-omitted") {
+        expect.soft(
+          result.value,
+          "GOLD-SHAPE-001: value が省略されていません",
+        ).toBeUndefined();
+        expect.soft(
           result.warnings.some(
             ({ code, severity }) =>
-              code === expectation.diagnostic.code &&
-              severity === expectation.diagnostic.severity,
+              code === goldenCase.result.diagnostic?.code &&
+              severity === "error",
           ),
+          `GOLD-WARN-001: ${goldenCase.caseId} の error 診断がありません`,
         ).toBe(true);
-      } else {
-        expect(typeof actual, `GOLD-SHAPE-001: ${expectation.statistic}`).toBe(
-          "number",
-        );
-        compareValue(actual as number, expectation, goldenCase.caseId);
+        return;
       }
-    }
-  });
-});
+
+      expect.soft(
+        result.value,
+        "GOLD-SHAPE-001: value がありません",
+      ).toBeDefined();
+      for (const expectation of goldenCase.expectations) {
+        const field = FIELD_BY_STATISTIC[expectation.statistic];
+        const actual = result.value?.[field];
+        if (expectation.kind === "null") {
+          expect.soft(
+            actual,
+            `GOLD-SHAPE-001: ${expectation.statistic}`,
+          ).toBeNull();
+          expect.soft(
+            result.warnings.some(
+              ({ code, severity }) =>
+                code === expectation.diagnostic.code &&
+                severity === expectation.diagnostic.severity,
+            ),
+            `GOLD-WARN-001: ${goldenCase.caseId} / ${expectation.statistic} の診断がありません`,
+          ).toBe(true);
+        } else if (typeof actual !== "number") {
+          expect.soft(
+            typeof actual,
+            `GOLD-SHAPE-001: ${expectation.statistic}`,
+          ).toBe("number");
+        } else {
+          compareValue(actual, expectation, goldenCase, inputPath);
+        }
+      }
+    });
+  },
+);
 
 it("covers every S0 descriptive statistic", () => {
   const covered = new Set(
-    cases.flatMap(({ goldenCase }) =>
+    certifiedCases.flatMap(({ goldenCase }) =>
       goldenCase.expectations.map(({ statistic }) => statistic),
     ),
   );
 
   expect(
-    REQUIRED_STATISTICS.filter((statistic) => !covered.has(statistic)),
+    DESCRIPTIVE_STATISTIC_KEYS.filter(
+      (statistic) => !covered.has(statistic),
+    ),
     "GOLD-COVER-001: 期待値ケースを持たない統計量があります",
   ).toEqual([]);
+});
+
+it("accepts the pending handoff shape without executing it", () => {
+  const parsed: unknown = JSON.parse(
+    readFileSync(pendingExamplePath, "utf8"),
+  );
+
+  expect(validateGoldenCase(parsed)).toBe(true);
+  expect((parsed as GoldenCase).status).toBe("pending");
+});
+
+it("rejects relative tolerance when the expected value is zero", () => {
+  expect(() =>
+    validateTolerance(
+      {
+        statistic: "mean",
+        kind: "value",
+        expected: "0",
+        tolerance: { kind: "relative", value: 1e-13 },
+        origin: { kind: "exact-arithmetic" },
+      },
+      "test-zero-relative",
+    ),
+  ).toThrow(/GOLD-TOL-001/u);
 });
