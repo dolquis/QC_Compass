@@ -57,7 +57,7 @@ pnpm lint:docs:fix   # 自動修正
 pnpm typecheck       # 全 workspace の TypeScript 検査
 pnpm test            # 全 workspace の Vitest
 pnpm test:coverage   # 全 workspace と scripts の V8 coverage
-pnpm test:performance # analysis-core の 50,000 行性能測定（時間閾値なし）
+pnpm test:performance # analysis-core の 50,000 行性能ガード＋傾向観測ベンチマーク
 pnpm validate:content # scaffold ゲート（品質ゲート本体は S0-I2 で実装）
 pnpm test:numerical  # scaffold ゲート（ゴールデンテスト本体は S0-I3 で実装）
 pnpm build:desktop   # Vite app と VERSION.json の中間ビルド（配布物ではない）
@@ -97,9 +97,9 @@ pnpm test:e2e           # Playwright E2E（Chrome / Edge 相当）
 
 ### CI（`.github/workflows/`）
 
-- `ci.yml` — pnpm ワークスペースの lint / typecheck / test / V8 coverage / 性能測定 /
-  validate:content / test:numerical。性能測定は共有ランナー上の値を合否閾値に使わず、
-  50,000 行の処理完走とログ記録を確認する。
+- `ci.yml` — pnpm ワークスペースの lint / typecheck / V8 coverage / 性能測定 /
+  validate:content / test:numerical。性能テストは共有ランナーのばらつきを考慮した 500 ms の
+  回帰ガードとし、ベンチマーク値そのものは合否閾値に使わず傾向観測用のログへ残す。
 - `docs.yml` — textlint + prh、および typos（PR / 手動）。
 - `gitleaks.yml` — 秘密情報スキャン（PR / `main` への push）。
 

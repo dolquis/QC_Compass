@@ -41,15 +41,12 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Unit tests (Vitest)
-        run: pnpm test
-
-      - name: Coverage (Vitest V8)
+      - name: Unit tests with V8 coverage
         run: pnpm test:coverage
 
-      # CI の共有ランナーでは計測値が揺れるため、所要時間の閾値では失敗させない。
-      # 50,000 行の処理が完走し、測定結果をログへ残すことを性能回帰の観測基盤とする。
-      - name: Performance benchmark (50,000 rows, informational)
+      # 共有ランナーのばらつきを考慮し、通常テストはローカル基準より十分に緩い
+      # 500 ms の回帰ガードとする。ベンチマーク値は傾向観測用としてログへ残す。
+      - name: Performance test and benchmark (50,000 rows)
         run: pnpm test:performance
 
       - name: Validate content

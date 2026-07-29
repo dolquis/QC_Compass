@@ -17,7 +17,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm -r typecheck",
     "test": "pnpm -r test && vitest run scripts",
     "test:coverage": "pnpm -r test:coverage && vitest run --coverage --coverage.reportsDirectory=coverage/scripts scripts",
-    "test:performance": "pnpm --filter @qc-compass/analysis-core test:performance",
+    "test:performance": "vitest run tests/performance/descriptive.performance.test.ts && vitest bench --run tests/performance/descriptive.bench.ts",
     "validate:content": "node --experimental-strip-types scripts/validate-content.mjs",
     "test:numerical": "vitest run tests/golden",
     "build:desktop": "node --experimental-strip-types scripts/build-desktop.mjs",

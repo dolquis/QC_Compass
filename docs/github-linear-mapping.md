@@ -72,7 +72,7 @@ status: "living"
 | DEV-672 | implementation（`docs/project/*` の whitespace 整形債務） | —（GitHub ミラー無し） | — | Backlog |
 | DEV-685 | implementation（Node 24・単一 ESLint・pre-commit） | PR #15（merged） | `dolquis/dev-685-開発ツールチェーンを-node-24・単一-eslint・pre-commit-に統一する` | Done |
 | DEV-686 | implementation（Dependabot の grouped weekly updates） | PR #16（merged） | `dolquis/dev-686-dependabot-の-npm・github-actions-週次-grouped-updates-を追加する` | Done |
-| DEV-687 | implementation（V8 coverage と analysis-core 性能測定） | PR #17（Draft） | `dolquis/dev-687-vitest-v8-coverage-と-analysis-core-性能テスト基盤を追加する` | In Review |
+| DEV-687 | implementation（V8 coverage と analysis-core 性能測定） | PR #17（merged） | `dolquis/dev-687-vitest-v8-coverage-と-analysis-core-性能テスト基盤を追加する` | Done |
 
 > 注: 2026-07-26 に S0 縦切りを 10 Issue へ分割起票した（設計 3 / 実装 6 / 人間検証 1）。
 > 分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
