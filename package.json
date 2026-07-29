@@ -38,7 +38,7 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.8.0",
-    "jsdom": "30.0.0",
+    "jsdom": "30.0.1",
     "textlint": "14.8.4",
     "textlint-rule-prh": "6.1.0",
     "typescript": "6.0.3",
