@@ -60,7 +60,7 @@ status: "living"
 | DEV-646 | review（S0-D3 ゴールデンテスト基盤 spec） | PR #8 `docs/design/s0-d3-golden-test-spec.md` + `tests/golden/` 16 ケース | `claude/dev-646-dt1j33` | In Review |
 | DEV-624 | implementation（S0-I1 scaffold。codex 候補） | —（DEV-645 に blocked） | — | Backlog |
 | DEV-648 | implementation（S0-I2 content-schema。codex 候補） | —（DEV-623 / DEV-624 に blocked） | — | Backlog |
-| DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | —（DEV-623 / DEV-646 / DEV-624 に blocked） | — | Backlog |
+| DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | PR #12 `packages/analysis-core` + `tests/golden/descriptive.test.ts`（Draft） | `dolquis/dev-649-s0-i3-analysis-core-骨格と平均・中央値・標準偏差（codex-候補）` | In Review |
 | DEV-650 | implementation（S0-I4 serve-local。codex 候補） | PR #11 `scripts/serve-local.mjs` + `scripts/build-desktop.mjs`（merged） | `dolquis/dev-650-s0-i4-serve-localmjs・起動バッチ・builddesktop（codex-候補）` | Done |
 | DEV-651 | implementation（S0-I5 UI シェルと教材画面。codex 候補） | —（DEV-648 / DEV-649 に blocked） | — | Backlog |
 | DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | —（DEV-650 / DEV-651 に blocked） | — | Backlog |
