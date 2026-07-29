@@ -174,7 +174,7 @@ S1 以降は `quantile/`、`capability/`、`regression/` を同じ構成で追�
   "input": { "file": "input.csv", "column": "value", "rowCount": 1001 },
   "conditions": {
     "missingPolicy": "reject",
-    "definitionMode": "not-applicable",
+    "definitionMode": "general",
     "parameters": {}
   },
   "dataProvenance": { /* 5.3.1 */ },
@@ -564,7 +564,7 @@ data-contract 10.3 が「不変条件は期待値の一致とは別の検査項�
   相対誤差 3.73e-08                   （許容 1.00e-08）
   正しい桁数 7.43 桁                  （較正時の採用アルゴリズム welford は 9.45 桁）
   入力     tests/golden/descriptive/desc-nist-numacc3/input.csv（1001 行）
-  条件     missingPolicy=reject, definitionMode=not-applicable
+  条件     missingPolicy=reject, definitionMode=general
 ```
 
 **正しい桁数を必ず出す**のがこの書式の要点である。
@@ -617,9 +617,9 @@ data-contract 10.3 が「不変条件は期待値の一致とは別の検査項�
 
 ### 7.1 ケース一覧
 
-`tests/golden/descriptive/` に 16 ケースを置いた。
-すべて `target: "descriptive"`、`definitionMode: "not-applicable"` である
-（S0 の範囲に定義差のある統計量は無い。data-contract 8.3）。
+`tests/golden/descriptive/` に 17 ケースを置いた。
+すべて `target: "descriptive"` で、既存 16 ケースは `definitionMode: "general"`、
+Excel の `PERCENTILE.INC` 互換を検査する 1 ケースは `definitionMode: "excel"` である。
 
 | ケース | n | 出所 | 何を守るか |
 |---|---:|---|---|
@@ -639,6 +639,7 @@ data-contract 10.3 が「不変条件は期待値の一致とは別の検査項�
 | `desc-edge-missing-omit` | 5（有効 3） | 自作 | 欠損の除外 |
 | `desc-edge-missing-reject` | 5（有効 3） | 自作 | 欠損の拒否。結果全体が無い |
 | `desc-edge-empty` | 0 | 自作 | 有効な値が 0 件。結果全体が無い |
+| `desc-excel-percentile-inc-iqr` | 10 | 自作・厳密計算 | 非整数の補間位置を使う Excel 互換 IQR |
 
 NIST の 9 データセットについて、期待値の出所は統計量によって分かれる。
 
@@ -650,13 +651,14 @@ NIST の 9 データセットについて、期待値の出所は統計量によ
 
 ### 7.2 対象の統計量
 
-data-contract 6.7 の `DescriptiveSummary` の全 12 フィールドに期待値を持たせた。
+data-contract 6.7 の `DescriptiveSummary` の全 13 フィールドに期待値を持たせた。
 
 `count`、`missing-count`、`sum`、`mean`、`median`、`min`、`max`、`range`、
-`sample-variance`、`population-variance`、`sample-stddev`、`population-stddev`
+`interquartile-range`、`sample-variance`、`population-variance`、`sample-stddev`、
+`population-stddev`
 
 DEV-646 が挙げた 4 つ（平均、中央値、標本標準偏差、母標準偏差）に限らなかったのは、
-残り 8 つが同じ厳密計算から追加費用なく得られ、かつ 6.5 の被覆検査が
+残り 9 つが同じ厳密計算から追加費用なく得られ、かつ 6.5 の被覆検査が
 `DescriptiveSummary` 全体を対象にするためである。
 
 `range` を含めたことには実質的な意味がある。

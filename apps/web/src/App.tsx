@@ -15,12 +15,13 @@ import {
   createAnalysisClient,
 } from "./analysis-client";
 import {
+  lessonDatasetValues,
   meanMedianLesson as lesson,
   meanMedianMethods,
 } from "./lesson-content";
 import {
   deltaLabel,
-  INITIAL_VALUES,
+  lessonDefinition,
   metricReadings,
 } from "./lesson-runtime";
 
@@ -38,6 +39,8 @@ const formulaLevels: ReadonlyArray<{
 ];
 
 const analysisClient = createAnalysisClient();
+const initialValues = lessonDatasetValues(lesson);
+const definition = lessonDefinition(lesson);
 
 function selectedOutlierControl() {
   const control = lesson.simulation.controls.find(
@@ -52,10 +55,14 @@ function selectedOutlierControl() {
 function PointPlot({
   values,
   outlierAdded,
+  valueRange,
 }: {
   values: readonly number[];
   outlierAdded: boolean;
+  valueRange: readonly [number, number];
 }) {
+  const [minimum, maximum] = valueRange;
+  const span = maximum - minimum || 1;
   const summary = values.map((value) => value.toFixed(0)).join("、");
   return (
     <div
@@ -72,13 +79,19 @@ function PointPlot({
               ? "point-plot__point--outlier"
               : ""
           }`}
-          style={{ left: `${value}%` } as CSSProperties}
+          style={{
+            left: `${Math.min(100, Math.max(0, ((value - minimum) / span) * 100))}%`,
+          } as CSSProperties}
           key={`${index}-${value}`}
           aria-hidden="true"
         />
       ))}
-      <span className="point-plot__label point-plot__label--start">0</span>
-      <span className="point-plot__label point-plot__label--end">100</span>
+      <span className="point-plot__label point-plot__label--start">
+        {minimum}
+      </span>
+      <span className="point-plot__label point-plot__label--end">
+        {maximum}
+      </span>
     </div>
   );
 }
@@ -100,22 +113,22 @@ export function App() {
   const values = useMemo(
     () =>
       outlierAdded
-        ? [...INITIAL_VALUES, outlierValue]
-        : [...INITIAL_VALUES],
+        ? [...initialValues, outlierValue]
+        : [...initialValues],
     [outlierAdded, outlierValue],
   );
 
   useEffect(() => {
     latestJobs.current.forEach((jobId) => analysisClient.cancel(jobId));
     const baselineHandle = analysisClient.descriptive({
-      input: INITIAL_VALUES,
+      input: initialValues,
       missingPolicy: "reject",
-      definition: { mode: "excel", excelVersion: "microsoft-365" },
+      definition,
     });
     const currentHandle = analysisClient.descriptive({
       input: values,
       missingPolicy: "reject",
-      definition: { mode: "excel", excelVersion: "microsoft-365" },
+      definition,
     });
     latestJobs.current = [baselineHandle.jobId, currentHandle.jobId];
     let active = true;
@@ -140,8 +153,26 @@ export function App() {
     };
   }, [values]);
 
-  const baselineMetrics = baseline ? metricReadings(lesson, baseline) : [];
-  const currentMetrics = current ? metricReadings(lesson, current) : [];
+  const metricState = useMemo(() => {
+    try {
+      return {
+        baselineMetrics: baseline ? metricReadings(lesson, baseline) : [],
+        currentMetrics: current ? metricReadings(lesson, current) : [],
+        error: "",
+      };
+    } catch (error: unknown) {
+      return {
+        baselineMetrics: [],
+        currentMetrics: [],
+        error:
+          error instanceof Error
+            ? error.message
+            : "指標を表示できませんでした。",
+      };
+    }
+  }, [baseline, current]);
+  const { baselineMetrics, currentMetrics } = metricState;
+  const displayedAnalysisError = analysisError || metricState.error;
   const baselineById = new Map(
     baselineMetrics.map((metric) => [metric.id, metric.value]),
   );
@@ -297,7 +328,11 @@ export function App() {
             </div>
             <span className="sample-count">{values.length}点</span>
           </div>
-          <PointPlot values={values} outlierAdded={outlierAdded} />
+          <PointPlot
+            values={values}
+            outlierAdded={outlierAdded}
+            valueRange={outlierControl.valueRange}
+          />
           <div className="dataset-row" aria-label="現在のデータ値">
             {values.map((value, index) => (
               <span
@@ -322,8 +357,10 @@ export function App() {
               <p>色に加えて、矢印と増減量で変化を示します。</p>
             </div>
           </div>
-          {analysisError ? (
-            <p className="error-message" role="alert">{analysisError}</p>
+          {displayedAnalysisError ? (
+            <p className="error-message" role="alert">
+              {displayedAnalysisError}
+            </p>
           ) : currentMetrics.length === 0 ? (
             <p role="status">指標を計算しています。</p>
           ) : (

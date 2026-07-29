@@ -3,11 +3,10 @@ import type {
   DescriptiveSummary,
 } from "@qc-compass/analysis-core";
 import type {
+  DefinitionOptions,
   InteractiveLesson,
   StatisticKey,
 } from "@qc-compass/content-schema";
-
-export const INITIAL_VALUES = [10, 11, 12, 13, 14, 15, 16] as const;
 
 export interface MetricReading {
   id: string;
@@ -17,24 +16,54 @@ export interface MetricReading {
   emphasizeOnChange: boolean;
 }
 
+export function lessonDefinition(
+  lesson: InteractiveLesson,
+): DefinitionOptions {
+  const definitions = lesson.metrics.flatMap((metric) =>
+    metric.definition ? [metric.definition] : [],
+  );
+  const [first] = definitions;
+  if (
+    definitions.some(
+      (definition) =>
+        definition.mode !== first?.mode ||
+        (definition.mode === "excel" &&
+          first?.mode === "excel" &&
+          definition.excelVersion !== first.excelVersion),
+    )
+  ) {
+    throw new TypeError("教材内の指標定義が一致していません。");
+  }
+  return first ?? { mode: "general" };
+}
+
 function metricValue(
   summary: DescriptiveSummary,
   statistic: StatisticKey,
 ): number {
+  let value: number | null;
   switch (statistic) {
     case "mean":
-      return summary.mean ?? 0;
+      value = summary.mean;
+      break;
     case "median":
-      return summary.median ?? 0;
+      value = summary.median;
+      break;
     case "sample-stddev":
-      return summary.sampleStdDev ?? 0;
+      value = summary.sampleStdDev;
+      break;
     case "interquartile-range":
-      return summary.interquartileRange ?? 0;
+      value = summary.interquartileRange;
+      break;
     default:
       throw new TypeError(
         `この教材では統計キー ${statistic} を表示できません。`,
       );
   }
+  if (value === null) {
+    throw new TypeError(`統計キー ${statistic} の値を表示できません。`);
+  }
+  return value;
 }
 
 export function metricReadings(

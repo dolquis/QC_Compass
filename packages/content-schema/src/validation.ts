@@ -448,7 +448,6 @@ export function validateContentDocuments(
           "excel",
           "formulas",
           "caseIds",
-          "lessonIds",
           "references",
         ]
       : [
@@ -457,7 +456,6 @@ export function validateContentDocuments(
           "metrics",
           "observations",
           "pitfalls",
-          "comparison",
           "excelLinks",
           "conclusion.takeaways",
           "conclusion.relatedMethodIds",

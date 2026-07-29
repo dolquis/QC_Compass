@@ -485,10 +485,13 @@ describe("validateContentDocuments", () => {
     );
   });
 
-  it("aliases と recipeIds は空配列を許可する", () => {
-    const report = validateMutation(([document]) => {
+  it("aliases、recipeIds、lessonIds、comparison は空配列を許可する", () => {
+    const report = validateMutation(([document, , lessonDocument]) => {
       frontMatter(document!).aliases = [];
       frontMatter(document!).recipeIds = [];
+      frontMatter(document!).lessonIds = [];
+      const lessonFields = lessonDocument!.frontMatter as InteractiveLesson;
+      lessonFields.comparison = [];
     });
 
     expect(report.findings.map((finding) => finding.code)).not.toContain(

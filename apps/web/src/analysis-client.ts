@@ -63,6 +63,8 @@ export function createAnalysisClient(): AnalysisClient {
       return { jobId, result };
     },
     cancel(jobId) {
+      // 計算を microtask へ遅延している間だけ取消可能。Worker 化後は
+      // 実行中ジョブへ中断メッセージを送る実装へ置き換える。
       const state = pendingJobs.get(jobId);
       if (state) state.canceled = true;
     },

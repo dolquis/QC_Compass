@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "0",
+  "caseId": "desc-excel-percentile-inc-iqr",
+  "title": "Excel PERCENTILE.INC 互換の IQR",
+  "description": "10点で補間位置が非整数になる type 7 の Q3-Q1 を検証する",
+  "status": "certified",
+  "target": "descriptive",
+  "input": {
+    "file": "input.csv",
+    "column": "value",
+    "rowCount": 10
+  },
+  "conditions": {
+    "missingPolicy": "reject",
+    "definitionMode": "excel",
+    "excelVersion": "microsoft-365",
+    "parameters": {}
+  },
+  "dataProvenance": {
+    "kind": "authored",
+    "author": "QC Compass（DEV-651）",
+    "retrievedAt": "2026-07-30",
+    "note": "補間位置が非整数になる境界条件として自作した。業務由来の実データを含まない"
+  },
+  "result": {
+    "kind": "value-present"
+  },
+  "expectations": [
+    {
+      "statistic": "interquartile-range",
+      "kind": "value",
+      "expected": "4.5",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-13
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_iqr_expectation.py",
+        "note": "PERCENTILE.INC と同じ Hyndman-Fan type 7 の Q3-Q1 を有理数で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "hyndman-fan-type-7",
+        "referenceLre": null
+      }
+    }
+  ],
+  "expectedWarnings": [
+    "STAT-SIZE-001"
+  ]
+}
