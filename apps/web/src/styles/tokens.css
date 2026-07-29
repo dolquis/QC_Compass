@@ -1,3 +1,20 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --color-canvas: #f4f1e8;
+  --color-surface: #fffdf7;
+  --color-surface-strong: #ffffff;
+  --color-ink: #17231f;
+  --color-muted: #5b6862;
+  --color-line: #d6d9cf;
+  --color-accent: #096b5c;
+  --color-accent-strong: #064d43;
+  --color-accent-soft: #d8eee8;
+  --color-signal: #e65d2f;
+  --color-signal-soft: #fff0e8;
+  --shadow-panel: 0 18px 45px rgb(23 35 31 / 8%);
+  --radius-large: 24px;
+  --radius-medium: 14px;
+  --radius-small: 8px;
+  --focus-ring: 0 0 0 3px #fffdf7, 0 0 0 6px #096b5c;
+  --content-width: 1180px;
 }

@@ -6,12 +6,12 @@
   "description": "QC Compass — 現場の疑問から始める、触ってわかる品質分析百科（ルート開発スクリプト集約）",
   "packageManager": "pnpm@10.33.0",
   "engines": {
-    "node": ">=22.12.0",
+    "node": ">=24",
     "pnpm": "10.33.0"
   },
   "scripts": {
     "dev": "pnpm --filter @qc-compass/web dev",
-    "lint": "node scripts/check-workspace-scripts.mjs && eslint eslint.config.js scripts tests --max-warnings=0 && pnpm -r lint",
+    "lint": "node scripts/check-workspace-scripts.mjs && eslint . --max-warnings=0",
     "lint:docs": "textlint \"*.md\" \"docs/**/*.md\" \"content/**/*.md\" \"apps/**/*.md\" \"packages/**/*.md\" \"tests/**/*.md\" \"scripts/**/*.md\"",
     "lint:docs:fix": "textlint --fix \"*.md\" \"docs/**/*.md\" \"content/**/*.md\" \"apps/**/*.md\" \"packages/**/*.md\" \"tests/**/*.md\" \"scripts/**/*.md\"",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm -r typecheck",
@@ -24,7 +24,7 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@qc-compass/analysis-core": "workspace:*",
-    "@types/node": "26.1.1",
+    "@types/node": "24.13.3",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "eslint": "9.39.5",

@@ -42,7 +42,7 @@ docs/                    正典ドキュメント（企画・要件・技術仕�
 
 ## 開発セットアップ
 
-前提: Node.js 22+、pnpm 10+。
+前提: Node.js 24 LTS、pnpm 10.33.0。ローカルと CI は `.node-version` を参照します。
 
 ```bash
 pnpm install --frozen-lockfile
