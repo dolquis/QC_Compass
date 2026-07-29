@@ -142,6 +142,11 @@ push トリガーは `main` に限定する。全ワークフローに concurren
    `.github/pull_request_template.md`）。
 4. **プッシュ・PR 作成前にセルフレビューを必ず実施する**（下記 §6.1）。
 
+Dependabot が `.github/dependabot.yml` から自動生成する依存更新 PR は、上記の Linear Issue、
+Linear 指定ブランチ、Draft 作成、PR 本文の要件を適用しない運用例外とする。`dependencies`
+ラベルと `deps` commit prefix で識別し、人間が差分と CI を確認してからマージする。
+Dependabot PR の auto-merge は使用しない。
+
 ### 6.1 プッシュ / PR 作成前のセルフレビュー
 
 変更をプッシュして PR を作成する**前**に、必ず以下を実施すること。
