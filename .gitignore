@@ -4,6 +4,8 @@ dist/
 .pnpm-store/
 *.tsbuildinfo
 coverage/
+playwright-report/
+test-results/
 
 # --- ビルド成果物 ---
 dist-desktop/

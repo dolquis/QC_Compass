@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+
+const localOrigin = "http://127.0.0.1:4280";
+
+test("外部通信を遮断した Chrome / Edge 相当環境で教材を操作できる", async ({
+  context,
+  page,
+}) => {
+  const externalRequests: string[] = [];
+  await context.route("**/*", async (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.origin !== localOrigin) {
+      externalRequests.push(route.request().url());
+      await route.abort("blockedbyclient");
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "平均と中央値" }),
+  ).toBeVisible();
+
+  const meanCard = page.locator('[data-metric-id="mean"]');
+  await expect(meanCard).toBeVisible();
+  const initialMean = await meanCard.locator("strong").textContent();
+
+  await page.locator("#outlier-value").fill("100");
+  await expect(page.getByText("現在は100を追加しています。")).toBeVisible();
+  await expect(meanCard).toHaveAttribute("data-changed", "true");
+  await expect(meanCard.locator("strong")).not.toHaveText(initialMean ?? "");
+  await expect(meanCard).toContainText("↑");
+
+  await page.getByRole("button", { name: "初期状態へ戻す" }).click();
+  await expect(page.getByText("外れ値を追加していません。")).toBeVisible();
+  await expect(page.locator('[data-changed="true"]')).toHaveCount(0);
+
+  expect(
+    externalRequests,
+    `外部通信を検出しました:\n${externalRequests.join("\n")}`,
+  ).toEqual([]);
+});
