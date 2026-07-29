@@ -67,6 +67,7 @@ export const statisticKeySchema = z.enum([
   "min",
   "max",
   "range",
+  "interquartile-range",
   "sum",
   "descriptive-summary",
 ]);
@@ -411,11 +412,20 @@ export const synonymFileSchema = z
   })
   .strict();
 
+export const knownContentIdFileSchema = z
+  .object({
+    knownIds: z.array(
+      z.string().regex(/^(?:case|dataset|recipe):[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    ),
+  })
+  .strict();
+
 export type MethodEntry = z.infer<typeof methodEntrySchema>;
 export type InteractiveLesson = z.infer<typeof interactiveLessonSchema>;
 export type ContentEntry = z.infer<typeof contentEntrySchema>;
 export type GateExceptionFile = z.infer<typeof gateExceptionFileSchema>;
 export type SynonymFile = z.infer<typeof synonymFileSchema>;
+export type KnownContentIdFile = z.infer<typeof knownContentIdFileSchema>;
 export type ContentCategory = z.infer<typeof contentCategorySchema>;
 export type HumorLevel = z.infer<typeof humorLevelSchema>;
 export type StatisticKey = z.infer<typeof statisticKeySchema>;

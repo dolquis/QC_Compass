@@ -12,7 +12,7 @@
   },
   "conditions": {
     "missingPolicy": "reject",
-    "definitionMode": "not-applicable",
+    "definitionMode": "general",
     "parameters": {}
   },
   "dataProvenance": {
@@ -118,6 +118,26 @@
       },
       "calibration": {
         "referenceAlgorithm": "sort-and-select",
+        "referenceLre": null
+      }
+    },
+    {
+      "statistic": "interquartile-range",
+      "kind": "value",
+      "expected": "1.5",
+      "tolerance": {
+        "kind": "relative",
+        "value": 1e-13
+      },
+      "origin": {
+        "kind": "exact-arithmetic",
+        "tool": "Python",
+        "toolVersion": "3.11.15",
+        "script": "tests/golden/tools/derive_iqr_expectation.py",
+        "note": "PERCENTILE.INC と同じ Hyndman-Fan type 7 の Q3-Q1 を有理数で厳密に計算した"
+      },
+      "calibration": {
+        "referenceAlgorithm": "hyndman-fan-type-7",
         "referenceLre": null
       }
     },
