@@ -7,6 +7,16 @@ test("外部通信を遮断した Chrome / Edge 相当環境で教材を操作�
   page,
 }) => {
   const externalRequests: string[] = [];
+  const browserErrors: string[] = [];
+  page.on("pageerror", (error) => {
+    browserErrors.push(`pageerror: ${error.message}`);
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      browserErrors.push(`console: ${message.text()}`);
+    }
+  });
+
   await context.route("**/*", async (route) => {
     const requestUrl = new URL(route.request().url());
     if (requestUrl.origin !== localOrigin) {
@@ -17,7 +27,14 @@ test("外部通信を遮断した Chrome / Edge 相当環境で教材を操作�
     await route.continue();
   });
 
-  await page.goto("/");
+  const response = await page.goto("/");
+  expect(response).not.toBeNull();
+  expect(response?.headers()["content-security-policy"]).toContain(
+    "default-src 'self'",
+  );
+  expect(response?.headers()["content-security-policy"]).toContain(
+    "connect-src 'self'",
+  );
   await expect(
     page.getByRole("heading", { level: 1, name: "平均と中央値" }),
   ).toBeVisible();
@@ -39,5 +56,9 @@ test("外部通信を遮断した Chrome / Edge 相当環境で教材を操作�
   expect(
     externalRequests,
     `外部通信を検出しました:\n${externalRequests.join("\n")}`,
+  ).toEqual([]);
+  expect(
+    browserErrors,
+    `ブラウザーエラーを検出しました:\n${browserErrors.join("\n")}`,
   ).toEqual([]);
 });

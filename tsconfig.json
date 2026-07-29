@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "vitest"]
   },
-  "include": ["tests/**/*.ts"]
+  "include": ["playwright.config.ts", "tests/**/*.ts"]
 }

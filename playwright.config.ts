@@ -4,9 +4,8 @@ const localOrigin = "http://127.0.0.1:4280";
 
 export default defineConfig({
   testDir: "./tests/browser",
-  fullyParallel: true,
   forbidOnly: true,
-  retries: 1,
+  retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
@@ -34,7 +33,7 @@ export default defineConfig({
   webServer: {
     command: "pnpm build:desktop && pnpm serve:local --no-open",
     url: `${localOrigin}/`,
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
 });

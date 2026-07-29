@@ -6,14 +6,23 @@ const repositoryRoot = resolve(
   fileURLToPath(new URL("../", import.meta.url)),
 );
 const URL_PATTERN = /https?:\/\/[^\s"'`<>\\)]+/gu;
-const SOURCE_EXTENSIONS = new Set([".css", ".js", ".mjs", ".ts", ".tsx"]);
+const SOURCE_EXTENSIONS = new Set([
+  ".css",
+  ".html",
+  ".js",
+  ".mjs",
+  ".ts",
+  ".tsx",
+]);
 const SOURCE_DIRECTORIES = [
   "apps/web/src",
   "packages/analysis-core/src",
   "packages/content-schema/src",
   "scripts",
+  "tests/browser",
 ];
 const SOURCE_FILES = [
+  "apps/web/index.html",
   "apps/web/vite.config.mts",
   "playwright.config.ts",
 ];
@@ -21,8 +30,7 @@ const SOURCE_FILES = [
 // content/ の参考 URL は content-schema と desktop-validation が許可集合との一致を検証する。
 // ここではブラウザへ読み込まれるコードと、その bundle / E2E 設定だけを検査する。
 
-// いずれもネットワーク接続先ではない。W3C URI は名前空間識別子、
-// 127.0.0.1 と DEFAULT_HOST の2件はローカル配信オリジンである。
+// いずれもネットワーク接続先ではない。W3C URI は名前空間識別子である。
 // react.dev は React が生成する診断 URL を bundle 出力前に除去する置換キーで、
 // desktop-validation が成果物に残っていないことを別途検証する。
 const ALLOWED_NON_NETWORK_URLS = new Set([
@@ -30,11 +38,23 @@ const ALLOWED_NON_NETWORK_URLS = new Set([
   "http://www.w3.org/1999/xlink",
   "http://www.w3.org/1998/Math/MathML",
   "http://www.w3.org/XML/1998/namespace",
-  "http://127.0.0.1:4280",
-  "http://${DEFAULT_HOST}:${port}",
-  "http://${DEFAULT_HOST}:${state.port}/",
   "https://react.dev/errors/",
 ]);
+
+function isAllowedNonNetworkUrl(url) {
+  if (ALLOWED_NON_NETWORK_URLS.has(url)) {
+    return true;
+  }
+
+  // 実 URL とローカル配信 URL のテンプレートは host 単位で許可する。
+  // port の変数名や式に依存させず、外部 host は許可しない。
+  return (
+    /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?(?:\/.*)?$/u.test(url) ||
+    /^http:\/\/\$\{DEFAULT_HOST\}(?::(?:\d+|\$\{[^}\s]+\}))?(?:\/.*)?$/u.test(
+      url,
+    )
+  );
+}
 
 function shouldInspect(relativePath) {
   return (
@@ -45,7 +65,20 @@ function shouldInspect(relativePath) {
 
 async function collectSourceFiles(root, directory) {
   const files = [];
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
+  let entries;
+  try {
+    entries = await readdir(directory, { withFileTypes: true });
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      throw new Error(
+        `外部 URL 検査対象ディレクトリが存在しません: ${relative(root, directory).replaceAll("\\", "/")}`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+
+  for (const entry of entries) {
     const path = resolve(directory, entry.name);
     if (entry.isDirectory()) {
       files.push(...(await collectSourceFiles(root, path)));
@@ -69,7 +102,7 @@ export function validateSourceExternalUrls(files) {
   for (const { relativePath, content } of files) {
     for (const match of content.matchAll(URL_PATTERN)) {
       const url = match[0].replace(/[;,.]+$/u, "");
-      if (!ALLOWED_NON_NETWORK_URLS.has(url)) {
+      if (!isAllowedNonNetworkUrl(url)) {
         violations.push(
           `${relativePath}:${lineNumberAt(content, match.index ?? 0)}: ${url}`,
         );
@@ -90,7 +123,7 @@ export function validateSourceExternalUrls(files) {
   return files.length;
 }
 
-export async function checkSourceExternalUrls(root = repositoryRoot) {
+export async function collectSourceFilesForValidation(root = repositoryRoot) {
   const sourceFiles = (
     await Promise.all(
       SOURCE_DIRECTORIES.map((directory) =>
@@ -104,6 +137,11 @@ export async function checkSourceExternalUrls(root = repositoryRoot) {
       relativePath: path,
     })),
   );
+  return sourceFiles;
+}
+
+export async function checkSourceExternalUrls(root = repositoryRoot) {
+  const sourceFiles = await collectSourceFilesForValidation(root);
   const fileContents = await Promise.all(
     sourceFiles.map(async (file) => ({
       relativePath: file.relativePath,

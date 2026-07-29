@@ -60,8 +60,8 @@ pnpm test:coverage   # 全 workspace と scripts の V8 coverage
 pnpm test:performance # analysis-core の 50,000 行性能ガード＋傾向観測ベンチマーク
 pnpm test:e2e        # Playwright E2E（Chrome / Edge、外部通信ゼロ検査）
 pnpm check:external-urls # 実行時ソースの外部 URL 検査
-pnpm validate:content # scaffold ゲート（品質ゲート本体は S0-I2 で実装）
-pnpm test:numerical  # scaffold ゲート（ゴールデンテスト本体は S0-I3 で実装）
+pnpm validate:content # コンテンツスキーマ検証・品質ゲート
+pnpm test:numerical  # Excel / R / NIST 基準値によるゴールデンテスト
 pnpm build:desktop   # 外部 URL 検査後に dist/desktop を生成
 pnpm serve:local     # 127.0.0.1:4280 固定ポートのローカル起動
 ```
