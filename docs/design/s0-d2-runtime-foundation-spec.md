@@ -1,7 +1,7 @@
 ---
 title: "実行基盤 spec（S0-D2） — QC Compass"
-version: "0.2-draft"
-date: "2026-07-27"
+version: "0.4-draft"
+date: "2026-07-30"
 language: "ja-JP"
 status: "living"
 ---
@@ -45,7 +45,7 @@ status: "living"
 
 | ID | 決定 | 根拠 |
 |---|---|---|
-| D2-01 | ローカルサーバーは Node 22 の標準モジュールだけで書き、依存パッケージを持たない | FR-COM-003、技術仕様書 19.2 |
+| D2-01 | ローカルサーバーは Node 24 LTS の標準モジュールだけで書き、依存パッケージを持たない | FR-COM-003、技術仕様書 19.2 |
 | D2-02 | bind は `127.0.0.1` の literal、ポートは 4280 固定、`localhost` を URL に使わない | 技術仕様書 15.1、15.2 |
 | D2-03 | 配信ルートは `dist/desktop/app`。`app/` の外は配信しない | FR-LOC-004、技術仕様書 19.2 |
 | D2-04 | 許可メソッドは GET と HEAD のみ。拡張子は allowlist 方式で、一覧外は 404 | 技術仕様書 19.1 |
@@ -90,7 +90,7 @@ start-qc-compass.bat（dist/desktop 直下。ダブルクリック）
 
 ### 4.1 実行形態
 
-- Node 22 の ESM とし、`node:http`、`node:fs`、`node:path`、`node:url`、`node:child_process`（ブラウザ起動）だけを使う（D2-01）。
+- Node 24 LTS の ESM とし、`node:http`、`node:fs`、`node:path`、`node:url`、`node:child_process`（ブラウザ起動）だけを使う（D2-01）。
 - 引数は `--root <dir>`（既定は後述の探索結果）と `--port <n>`（既定 4280）と `--no-open` の 3 つに限る。
 - `--port` を受け付けるのは、ポート衝突の切り分けと将来の検証のためである。既定値以外を使うと IndexedDB のオリジンが変わり保存データが見えないため、既定以外を指定した場合は警告行を出す。
 - 配信ルートの既定値は、スクリプト位置から順に `../app`（配布物の `dist/desktop/server/` 配置）、リポジトリルートからの `dist/desktop/app`（開発時）を探索し、最初に存在したものを使う。
@@ -603,7 +603,7 @@ PoC-1 の「再起動後に設定が残る」は、数式表示レベルを `det
 
 ### 11.2 S0-I4（`serve-local.mjs` と `build:desktop`、DEV-650）
 
-1. `serve-local.mjs` が依存パッケージを持たず、Node 22 の標準モジュールだけで動く。
+1. `serve-local.mjs` が依存パッケージを持たず、Node 24 LTS の標準モジュールだけで動く。
 2. `127.0.0.1:4280` で待ち受け、`0.0.0.0` や `localhost` へ bind しない。
 3. 次のリクエストが 4.2 の表どおりに応答する。テストとして自動化する。
    - `GET /` → 200、`text/html; charset=utf-8`
@@ -664,3 +664,4 @@ PoC-1 の「再起動後に設定が残る」は、数式表示レベルを `det
 | 0.1-draft | 2026年7月27日 | 初版。S0-D2 として `serve-local.mjs`、`LOC-PORT-001`、CSP とヘッダー、`dist/desktop` レイアウトと `VERSION.json`、UI シェル最小構成、状態分割、下流 3 タスクの受入条件を確定 |
 | 0.2-draft | 2026年7月27日 | PR #6 のレビュー指摘 2 件（P1）を反映。4.2 のパス解決を、`index.html` へ読み替えた後の最終ファイルパスに対して `realpath` 境界検査を行う順序へ変更し（D2-18）、シンボリックリンク経由の負例を 11.2 の自動テストへ追加。7.4 を新設し、ビルド出力の外部 URL を置き場所で機械的に判別する規則（参考資料は専用チャンクのみ、ほかは全面禁止、描画後 DOM の参照属性検査、負例 3 件）を定義（D2-17） |
 | 0.3-draft | 2026年7月29日 | PR #11 のレビュー指摘を反映。7.4 の非通信 URL に MathML と XML の名前空間 URI を追加し、参考資料チャンクを `content/` 基準の相対モジュールパスで判定する規則を明記 |
+| 0.4-draft | 2026年7月30日 | DEV-685 でローカルと CI のツールチェーンを Node 24 LTS へ統一したため、D2-01、実行形態、S0-I4 の受入条件を更新 |
