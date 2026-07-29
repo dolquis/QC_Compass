@@ -67,7 +67,7 @@ status: "living"
 | DEV-649 | implementation（S0-I3 analysis-core。codex 候補） | PR #12 `packages/analysis-core` + `tests/golden/descriptive.test.ts`（merged） | `dolquis/dev-649-s0-i3-analysis-core-骨格と平均・中央値・標準偏差（codex-候補）` | Done |
 | DEV-650 | implementation（S0-I4 serve-local。codex 候補） | PR #11 `scripts/serve-local.mjs` + `scripts/build-desktop.mjs`（merged） | `dolquis/dev-650-s0-i4-serve-localmjs・起動バッチ・builddesktop（codex-候補）` | Done |
 | DEV-651 | implementation（S0-I5 UI シェルと教材画面。codex 候補） | PR #14（merged、HG-2 人手承認済み） | `dolquis/dev-651-s0-i5-ui-シェル最小と教材「平均と中央値」画面（codex-候補）` | Done |
-| DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | —（DEV-651 に blocked。DEV-650 は完了済み） | — | Backlog |
+| DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | PR #21（Draft） | `dolquis/dev-652-s0-i6-縦切り-e2e-と外部通信ゼロのビルド時検査（codex-候補）` | In Review |
 | DEV-647 | Human Gate（S0-H2 PoC-1 実機判定） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
 | DEV-672 | implementation（`docs/project/*` の whitespace 整形債務） | —（GitHub ミラー無し） | — | Backlog |
 | DEV-685 | implementation（Node 24・単一 ESLint・pre-commit） | PR #15（merged） | `dolquis/dev-685-開発ツールチェーンを-node-24・単一-eslint・pre-commit-に統一する` | Done |
