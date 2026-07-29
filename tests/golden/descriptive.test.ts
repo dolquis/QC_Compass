@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   DESCRIPTIVE_STATISTIC_KEYS,
   descriptive,
+  type DefinitionOptions,
   type DescriptiveStatisticKey,
   type DescriptiveSummary,
   type UnivariateMissingPolicy,
@@ -68,7 +69,8 @@ interface CertifiedGoldenCase extends GoldenCaseBase {
   status: "certified";
   conditions: {
     missingPolicy: UnivariateMissingPolicy;
-    definitionMode: "not-applicable";
+    definitionMode: "general" | "excel";
+    excelVersion?: "excel-2016" | "microsoft-365";
   };
   result: {
     kind: "value-present" | "value-omitted";
@@ -93,6 +95,17 @@ interface PendingGoldenCase extends GoldenCaseBase {
 
 type GoldenCase = CertifiedGoldenCase | PendingGoldenCase;
 
+function definitionOptions(
+  conditions: CertifiedGoldenCase["conditions"],
+): DefinitionOptions {
+  return conditions.definitionMode === "excel"
+    ? {
+        mode: "excel",
+        excelVersion: conditions.excelVersion ?? "microsoft-365",
+      }
+    : { mode: "general" };
+}
+
 const FIELD_BY_STATISTIC = {
   count: "count",
   "missing-count": "missingCount",
@@ -102,6 +115,7 @@ const FIELD_BY_STATISTIC = {
   min: "min",
   max: "max",
   range: "range",
+  "interquartile-range": "interquartileRange",
   "sample-variance": "sampleVariance",
   "population-variance": "populationVariance",
   "sample-stddev": "sampleStdDev",
@@ -293,6 +307,7 @@ describe.each(certifiedCases)(
       const result = descriptive(
         values,
         goldenCase.conditions.missingPolicy,
+        definitionOptions(goldenCase.conditions),
       );
 
       expect.soft(

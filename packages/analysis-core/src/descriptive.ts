@@ -7,6 +7,7 @@ import {
   type AnalysisWarning,
   type AssumptionStatus,
   type CalculationMetadata,
+  type DefinitionOptions,
   type DescriptiveSummary,
   type DiagnosticValue,
   type NumericInput,
@@ -54,13 +55,17 @@ function metadata(
   statistic: StatisticKey,
   missingPolicy: UnivariateMissingPolicy,
   prepared: PreparedInput,
+  definition?: DefinitionOptions,
 ): CalculationMetadata {
   return {
     contractVersion: DATA_CONTRACT_VERSION,
     engineVersion: ANALYSIS_ENGINE_VERSION,
     calculatedAt: new Date().toISOString(),
     statistic,
-    definitionMode: "not-applicable",
+    definitionMode: definition?.mode ?? "not-applicable",
+    ...(definition?.mode === "excel"
+      ? { excelVersion: definition.excelVersion }
+      : {}),
     missingPolicy,
     input: {
       rowCount: prepared.rowCount,
@@ -69,7 +74,9 @@ function metadata(
       excludedCount: 0,
       columnRoles: { value: "measurement" },
     },
-    parameters: {},
+    parameters: definition
+      ? { interquartileRangeDefinition: "hyndman-fan-type-7" }
+      : {},
   };
 }
 
@@ -306,6 +313,15 @@ function normalizeZero(value: number): number {
   return Object.is(value, -0) ? 0 : value;
 }
 
+function percentileType7(sorted: readonly number[], probability: number): number {
+  const position = (sorted.length - 1) * probability;
+  const lowerIndex = Math.floor(position);
+  const upperIndex = Math.ceil(position);
+  const lower = sorted[lowerIndex] as number;
+  const upper = sorted[upperIndex] as number;
+  return lower + (upper - lower) * (position - lowerIndex);
+}
+
 function computeSummary(prepared: PreparedInput): ComputedSummary {
   const { values, missingCount } = prepared;
   let runningMean = 0;
@@ -328,6 +344,8 @@ function computeSummary(prepared: PreparedInput): ComputedSummary {
     sorted.length % 2 === 0
       ? ((sorted[midpoint - 1] as number) + (sorted[midpoint] as number)) / 2
       : (sorted[midpoint] as number);
+  const firstQuartile = percentileType7(sorted, 0.25);
+  const thirdQuartile = percentileType7(sorted, 0.75);
   const nonNegativeM2 = Math.max(0, m2);
   const populationVarianceValue = nonNegativeM2 / values.length;
   const sampleVarianceValue =
@@ -343,6 +361,7 @@ function computeSummary(prepared: PreparedInput): ComputedSummary {
       min: normalizeZero(minimum),
       max: normalizeZero(maximum),
       range: normalizeZero(maximum - minimum),
+      interquartileRange: normalizeZero(thirdQuartile - firstQuartile),
       sampleVariance:
         sampleVarianceValue === null
           ? null
@@ -393,18 +412,20 @@ function errorResult<T>(
   missingPolicy: UnivariateMissingPolicy,
   prepared: PreparedInput,
   error: AnalysisWarning,
+  definition?: DefinitionOptions,
 ): AnalysisResult<T> {
   return {
     warnings: [error],
     assumptions: assumptions(prepared),
     diagnostics: diagnostics(prepared),
-    metadata: metadata(statistic, missingPolicy, prepared),
+    metadata: metadata(statistic, missingPolicy, prepared, definition),
   };
 }
 
 export function descriptive(
   input: NumericInput,
   missingPolicy: UnivariateMissingPolicy,
+  definition: DefinitionOptions,
 ): AnalysisResult<DescriptiveSummary> {
   const { prepared, error } = prepareInput(input, missingPolicy);
   if (error) {
@@ -413,6 +434,7 @@ export function descriptive(
       missingPolicy,
       prepared,
       error,
+      definition,
     );
   }
 
@@ -423,6 +445,7 @@ export function descriptive(
       missingPolicy,
       prepared,
       warning("STAT-NUM-001"),
+      definition,
     );
   }
 
@@ -431,7 +454,12 @@ export function descriptive(
     warnings: advisoryWarnings(prepared, computed, true),
     assumptions: assumptions(prepared),
     diagnostics: diagnostics(prepared),
-    metadata: metadata("descriptive-summary", missingPolicy, prepared),
+    metadata: metadata(
+      "descriptive-summary",
+      missingPolicy,
+      prepared,
+      definition,
+    ),
   };
 }
 

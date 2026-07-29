@@ -1,7 +1,7 @@
 ---
 title: "データ契約 spec — コンテンツスキーマ v0 と AnalysisResult"
-version: "0.2-draft"
-date: "2026-07-27"
+version: "0.3-draft"
+date: "2026-07-30"
 language: "ja-JP"
 status: "living"
 ---
@@ -49,8 +49,8 @@ Zod スキーマは型定義から素直に導けるため本書には並記せ�
 この向きを逆にすると、統計コアがコンテンツの都合を知ることになり、ADR-003 の分離が崩れる。
 
 契約そのものの版は `analysis-core` が `DATA_CONTRACT_VERSION` として公開する。
-本書 0.1-draft と 0.2-draft に対応する値はいずれも `"0.1"` である。
-0.2-draft の変更は診断コードの追加と改称に限られ、型の形を変えていないためである。
+本書 0.1-draft から 0.3-draft に対応する値はいずれも `"0.1"` である。
+0.3-draft では `DescriptiveSummary` に IQR を追加したが、S0 内の追加であり、公開済みのワークスペースとの互換性はまだ発生していない。
 この値は計算結果のメタデータ、Worker のリクエスト封筒、将来のワークスペース JSON に記録し、契約の変更を検出できるようにする。
 
 ## 3. 共通の基礎型
@@ -595,6 +595,9 @@ severity の 3 段階は次の意味を持つ。
 | 13a | MVP 対象外の架空組織 | front matter、本文 | 出現する組織名がトーン方針書 7.1 の MVP 3 組織のみである | error | `CONTENT-ORG-001` |
 | 13b | 組織の混在 | 1 教材 | 1 つの教材に登場する組織が 1 つ以下である | warning | `CONTENT-ORG-002` |
 
+`caseIds`、`datasetId`、`recipeIds` の参照先は、Markdown コンテンツの ID と `content/known-ids.yml` に登録した ID の和集合から解決する。
+`known-ids.yml` に登録できる接頭辞は `case:`、`dataset:`、`recipe:` に限り、Method と Lesson は必ず実体の Markdown から解決する。
+
 ゲート 9 を重複と表記揺れに分けたのは、両者の正しさが異なるためである。
 同一エントリ内の重複は書き間違いだが、別の手法が同じ現場語を持つことは正当であり、検索側の同義語辞書で解く問題になる。
 
@@ -840,7 +843,7 @@ export type StatisticKey =
   | "count" | "missing-count" | "mean" | "median"
   | "sample-variance" | "population-variance"
   | "sample-stddev" | "population-stddev"
-  | "min" | "max" | "range" | "sum"
+  | "min" | "max" | "range" | "interquartile-range" | "sum"
   | "descriptive-summary";
 
 export interface DescriptiveSummary {
@@ -852,6 +855,7 @@ export interface DescriptiveSummary {
   min: number | null;
   max: number | null;
   range: number | null;
+  interquartileRange: number | null;
   sampleVariance: number | null;
   populationVariance: number | null;
   sampleStdDev: number | null;
@@ -860,7 +864,8 @@ export interface DescriptiveSummary {
 ```
 
 要件 9.1 の基本統計のうち、S0 で実装するのは上記のみとする。
-最頻値、四分位数、パーセンタイル、MAD、変動係数、歪度、尖度は S1-I1 で型ごと追加する。
+DEV-651 の教材で表示する IQR は S0 へ前倒しし、Hyndman–Fan type 7（Excel の `PERCENTILE.INC` と同じ補間）で Q3−Q1 を計算する。
+最頻値、Q1 と Q3 の個別値、任意パーセンタイル、MAD、変動係数、歪度、尖度は S1-I1 で型ごと追加する。
 
 未実装の項目を型に置いて `null` を返す方式は採らない。
 `null` の意味を「データ上定義されない」に一本化しないと、教材の表示側が未実装と未定義を区別できなくなる。
@@ -1008,11 +1013,11 @@ export function mean(
 | 中央値 | `MEDIAN` | なし | `not-applicable` |
 | 標本標準偏差 | `STDEV.S` | なし | `not-applicable` |
 | 母標準偏差 | `STDEV.P` | なし | `not-applicable` |
+| IQR | `QUARTILE.INC` | あり | `general` または `excel` を必須指定。S0 は両モードとも Hyndman–Fan type 7 |
 
-S0 の範囲に定義差のある統計は含まれない。
-四分位数とパーセンタイルは定義差があり、S1-D1 が扱う。
-そのため `DefinitionOptions` は S0 で型として置くだけで、S0-I3 の関数はどれも受け取らない。
-型を S0 で置く理由は、S1 で引数を追加する際に呼び出し側の変更を 1 箇所に閉じ込めるためである。
+IQR を含む `descriptive` は `DefinitionOptions` を必須引数として受け取り、選択したモードを `CalculationMetadata` に記録する。
+S0 では `general` と `excel` のどちらも Hyndman–Fan type 7 を使うが、呼び出し側はモードを省略できない。
+Q1 と Q3 の個別値や、ほかの補間方式は S1-D1 で扱う。
 
 ### 8.4 ゴールデンテストへの引き渡し
 
@@ -1231,3 +1236,4 @@ S0-D3 は完了し、成果物は `docs/design/s0-d3-golden-test-spec.md` と
 |---|---|---|
 | 0.1-draft | 2026年7月27日 | 初版。コンテンツスキーマ v0、品質ゲート 13 件の検査述語、`AnalysisResult<T>`、コード体系、Excel 互換モードの表現、Web Worker 境界の型を定義 |
 | 0.2-draft | 2026年7月27日 | S0-D3（DEV-646）の指摘 3 件を反映。7.3 へ `STAT-DF-002`（複合結果の一部だけが `null` になる場合の診断）を追加し、書式に適合していなかった `STAT-N-001` を `STAT-SIZE-001` へ改称して閾値 30 を暫定で明記。7.2 へ `GOLD` ドメインを追加 |
+| 0.3-draft | 2026年7月30日 | DEV-651 の受入条件に合わせ、IQR を S0 の `DescriptiveSummary` へ追加。Hyndman–Fan type 7 の定義指定、`content/known-ids.yml` による未実装コンテンツ ID の参照解決を追加 |

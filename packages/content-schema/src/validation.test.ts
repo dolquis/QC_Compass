@@ -309,7 +309,7 @@ describe("validateContentDocuments", () => {
     {
       code: "CONTENT-REQ-001",
       mutate: ([document]) => {
-        frontMatter(document!).aliases = [];
+        frontMatter(document!).searchTerms = [];
       },
     },
     {
@@ -485,6 +485,17 @@ describe("validateContentDocuments", () => {
     );
   });
 
+  it("aliases と recipeIds は空配列を許可する", () => {
+    const report = validateMutation(([document]) => {
+      frontMatter(document!).aliases = [];
+      frontMatter(document!).recipeIds = [];
+    });
+
+    expect(report.findings.map((finding) => finding.code)).not.toContain(
+      "CONTENT-REQ-001",
+    );
+  });
+
   it("複数ファイルの humorLevel 上限違反をそれぞれ報告する", () => {
     const report = validateMutation(([method, , lessonDocument]) => {
       (method!.frontMatter as Record<string, unknown>).humorLevel = 3;
@@ -639,16 +650,18 @@ describe("validateContentDocuments", () => {
 
   it("診断メッセージは code・path・field・修正案を含む", () => {
     const report = validateMutation(([document]) => {
-      frontMatter(document!).aliases = [];
+      frontMatter(document!).searchTerms = [];
     });
     const rendered = formatFinding(report.findings[0]!);
 
-    expect(rendered).toMatch(/^\[CONTENT-REQ-001\] content\/methods\/mean\.md#aliases: .+。.+$/u);
+    expect(rendered).toMatch(
+      /^\[CONTENT-REQ-001\] content\/methods\/mean\.md#searchTerms: .+。.+$/u,
+    );
   });
 
   it("重要度別の件数を集計する", () => {
     const report = validateMutation(([document]) => {
-      frontMatter(document!).aliases = [];
+      frontMatter(document!).searchTerms = [];
       frontMatter(document!).humorLevel = 0;
     });
 
@@ -676,7 +689,13 @@ describe("validateContentDocuments", () => {
       ),
     );
 
-    const report = await validateContentDirectory(contentRoot, { knownIds });
+    await writeFile(
+      join(contentRoot, "known-ids.yml"),
+      "knownIds:\n  - case:mean\n  - recipe:basic\n  - dataset:mean-median\n",
+      "utf8",
+    );
+
+    const report = await validateContentDirectory(contentRoot);
 
     expect(report.findings).toEqual([]);
     expect(report.entries).toHaveLength(3);
