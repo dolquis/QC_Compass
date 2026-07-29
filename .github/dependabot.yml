@@ -24,6 +24,13 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
+      # react / jsx-a11y plugin が ESLint 10 をサポートしたら解除する。
+      - dependency-name: eslint
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@eslint/js"
+        update-types:
+          - version-update:semver-major
     groups:
       npm-minor-patch:
         patterns:
