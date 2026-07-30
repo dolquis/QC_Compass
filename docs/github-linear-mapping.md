@@ -114,10 +114,13 @@ status: "living"
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
 | DEV-692 | tracking | —（子 PR に集約） | — | — |
-| DEV-693 | review（S1-D1 記述統計 API 拡張 spec） | `docs/design/s1-d1-descriptive-api-spec.md` | `claude/dev-693-hnezf3` | In Progress |
+| DEV-693 | review（S1-D1 記述統計 API 拡張 spec） | PR #27 `docs/design/s1-d1-descriptive-api-spec.md`（merged） | `claude/dev-693-hnezf3` | Done |
+| DEV-694 | review（S1-D2 教材テンプレート spec） | `docs/design/s1-d2-lesson-template-spec.md` | `dolquis/dev-694-s1-d2-教材テンプレート-spec-10-ブロック構成の-interactivelesson-型と` | In Progress |
 | DEV-696 | review（S1-D4 分布可視化 spec） | — | — | — |
 | DEV-697 | Human Gate（S1-H1 Excel 実機での期待値採取） | — | — | — |
 | DEV-698 | implementation（S1-I1 記述統計コアの拡張。codex 候補） | — | — | — |
+| DEV-699 | implementation（S1-I2 落とし穴ラボ共通機構。codex 候補） | — | — | — |
+| DEV-701 | implementation（S1-I3 教材 4 本。codex 候補） | — | — | — |
 
 > 注: DEV-693 はセッション指定ブランチ `claude/dev-693-hnezf3` を使用
 > （Linear 自動命名 `dolquis/dev-693-*` の例外として記録。`AGENTS.md` §6）。
@@ -125,3 +128,7 @@ status: "living"
 > `docs/design/data-contract.md`、`docs/project/technical-spec.md`（版 1.4）、
 > `docs/project/requirements.md` の OD-008 行、`docs/design/task-breakdown.md` 16 章へ
 > 参照を追記した。OD-008 の消化はオーナー承認待ちであり、同 spec 8.8 に承認欄を置いている。
+>
+> 注: DEV-694 は Linear 自動命名のブランチを使用。成果物は
+> `docs/design/s1-d2-lesson-template-spec.md`。同 PR で `docs/design/data-contract.md`
+> （4.4 / 4.6 / 4.9 / 5.2）と `docs/project/technical-spec.md` 11.3 へ参照と差分を反映した。
