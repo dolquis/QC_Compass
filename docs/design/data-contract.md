@@ -444,9 +444,10 @@ export type ObservationCondition =
   | { kind: "metric-threshold"; metric: string; comparator: Comparator; threshold: number }
   | { kind: "metric-gap"; metricA: string; metricB: string; comparator: Comparator;
       threshold: number; scale: "absolute" | "relative" };
-// S1-D2 は `message` を lead / why / checkNext の 3 要素へ分解し、
-// 条件へ `metric-delta` と 1 段の `all` を追加する
-// （`docs/design/s1-d2-lesson-template-spec.md` 5.2、5.4、5.5）。
+// S1-D2 は `message` を lead / why / checkNext の 3 要素（いずれも必須）へ分解し、
+// 条件へ `metric-delta` と 1 段の `all` を追加する。
+// `always` は外し、既定文を `InteractiveLesson.fallbackObservation` へ分ける
+// （`docs/design/s1-d2-lesson-template-spec.md` 5.2、5.4、5.5、5.7）。
 
 export type Comparator = ">" | ">=" | "<" | "<=";
 
@@ -604,9 +605,9 @@ severity の 3 段階は次の意味を持つ。
 | 13a | MVP 対象外の架空組織 | front matter、本文 | 出現する組織名がトーン方針書 7.1 の MVP 3 組織のみである | error | `CONTENT-ORG-001` |
 | 13b | 組織の混在 | 1 教材 | 1 つの教材に登場する組織が 1 つ以下である | warning | `CONTENT-ORG-002` |
 
-S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 9.1）は教材テンプレートの検査として 5 件を追加する。
-`CONTENT-LESSON-001`（本文の見出し構成）、`CONTENT-LESSON-002`（`always` 条件の観察）、`CONTENT-REF-002`（教材内部の `metric` と `controlId` の解決）、`CONTENT-HUMOR-004`（要素のネタ濃度）、`CONTENT-PIT-001`（参照カルテの `risks`）である。
-ゲート 2 が扱うのはコンテンツ間の ID 参照までであり、教材内部の識別子は `CONTENT-REF-002` が担う。
+S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 9.1）は教材テンプレートの検査として 6 件を追加する。
+`CONTENT-LESSON-001`（本文の見出し構成）、`CONTENT-LESSON-002`（観察文の 3 要素が空白のみでない）、`CONTENT-REF-002`（教材内部の `metric` と `controlId` の解決）、`CONTENT-DUP-002`（教材内の識別子の一意性）、`CONTENT-HUMOR-004`（要素のネタ濃度）、`CONTENT-PIT-001`（参照カルテの `risks`）である。
+ゲート 2 が扱うのはコンテンツ間の ID 参照までであり、教材内部の識別子の解決と一意性は `CONTENT-REF-002` と `CONTENT-DUP-002` が担う。
 
 `caseIds`、`datasetId`、`recipeIds` の参照先は、Markdown コンテンツの ID と `content/known-ids.yml` に登録した ID の和集合から解決する。
 `known-ids.yml` に登録できる接頭辞は `case:`、`dataset:`、`recipe:` に限り、Method と Lesson は必ず実体の Markdown から解決する。
