@@ -298,7 +298,8 @@ export interface InteractiveLesson {
 教材固有の言い回しが必要な場合は、`conclusion.takeaways` に書く。
 
 トーン方針書 5 章の 10 ブロック（ネタ見出し、現場の相談、まず予想する、触ってみる、数字の実況、事件を起こす、種明かし、指標カルテ、Excel で再現する、現場へ持ち帰る）は、上表のフィールドの上に構成される表示上の順序であり、v0 では型に固定しない。
-表示テンプレートとしての固定は S1-D2 が扱う。
+表示テンプレートは S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 3.1 と 8.1）が確定した。
+各ブロックの供給元（front matter、本文 Markdown の規定見出し、カルテ参照）と表示順序は同 spec が正である。
 
 ### 4.5 補助型
 
@@ -443,6 +444,9 @@ export type ObservationCondition =
   | { kind: "metric-threshold"; metric: string; comparator: Comparator; threshold: number }
   | { kind: "metric-gap"; metricA: string; metricB: string; comparator: Comparator;
       threshold: number; scale: "absolute" | "relative" };
+// S1-D2 は `message` を lead / why / checkNext の 3 要素へ分解し、
+// 条件へ `metric-delta` と 1 段の `all` を追加する
+// （`docs/design/s1-d2-lesson-template-spec.md` 5.2、5.4、5.5）。
 
 export type Comparator = ">" | ">=" | "<" | "<=";
 
@@ -453,7 +457,9 @@ export interface PitfallScenario {
   expectedEffect: string;
   warningLabel?: string;                 // トーン方針書 7.2 の警告ラベル
   organization?: FictionalOrganization;  // トーン方針書 7.1 の許可リスト
-  conclusionFlipNotice?: string;         // 結論反転の通知（FR-PIT-009）
+  conclusionFlipNotice?: string;         // 結論反転の通知（FR-PIT-008）
+  // S1-D2 はこの項目を廃し、検出条件と通知文を組にした `conclusionFlip` へ置き換える
+  // （`docs/design/s1-d2-lesson-template-spec.md` 6.2）。通知文だけでは出す条件が定まらないためである
 }
 
 export type FictionalOrganization =
@@ -466,7 +472,8 @@ export type FictionalOrganization =
 UI とコンテンツが統計式を持たない状態（技術仕様書 6.2）を、スキーマの側から強制するための設計である。
 
 `ObservationCondition` を宣言的な判別可能ユニオンに限ったのは、観察メッセージの出し分けを式の評価ではなく構造の照合で行うためである。
-表現力は落ちるが、実行時評価を持ち込まずに済み、`validate:content` が条件の参照先（`metric`、`controlId`）まで検査できる。
+表現力は落ちるが、実行時評価を持ち込まずに済み、条件の参照先（`metric`、`controlId`）を静的に検査できる。
+その検査は S1-D2 の `CONTENT-REF-002` が実体を与える（5.2）。
 
 MVP の架空組織を型で 3 つに閉じたため、front matter 側は型検査だけで品質ゲート 13 を満たす。
 Markdown 本文に現れる組織名は、拡張候補 7 組織の語を含む正規表現で別途検査する（5.2 のゲート 13）。
@@ -542,7 +549,8 @@ v0 では次を追加した。
 型として全項目を S0 で持たせ、値は段階的に埋める。
 ただし「後から必須項目を足すと原稿の全面改稿になる」（`docs/design/task-breakdown.md` 14 章）という理由で S0 に前倒ししているため、空で通してよい範囲を限定する。
 
-- 空配列を許すのは `aliases`、`recipeIds`、`lessonIds`、`caveats`、`comparison` に限る。
+- 空配列を許すのは `aliases`、`recipeIds`、`lessonIds`、`caveats` に限る。
+  `comparison` は S1-D2（同 spec 3.2）が 1 件以上の必須へ変えた。要件 8.2 の「相棒・代替」が必須項目であるためである。
 - 省略可能なのは `funTitle`（`humorLevel` が 0 のとき）、`fallback`、`toolpakPath`、`locator`、`url`、`unit`、`levels` の `none` 以外である。
 - それ以外の必須項目は、値が定まらない段階でも暫定文を入れて埋める。
   暫定であることは `contentVersion` に `-draft` 接尾辞を付けて示し、人間レビュー（HG-2）の対象とする。
@@ -595,6 +603,10 @@ severity の 3 段階は次の意味を持つ。
 | 12c | 説明タイトル未設定 | `subtitle` | `subtitle` が空白のみでなく、`name` と異なる | error | `CONTENT-TITLE-003` |
 | 13a | MVP 対象外の架空組織 | front matter、本文 | 出現する組織名がトーン方針書 7.1 の MVP 3 組織のみである | error | `CONTENT-ORG-001` |
 | 13b | 組織の混在 | 1 教材 | 1 つの教材に登場する組織が 1 つ以下である | warning | `CONTENT-ORG-002` |
+
+S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 9.1）は教材テンプレートの検査として 5 件を追加する。
+`CONTENT-LESSON-001`（本文の見出し構成）、`CONTENT-LESSON-002`（`always` 条件の観察）、`CONTENT-REF-002`（教材内部の `metric` と `controlId` の解決）、`CONTENT-HUMOR-004`（要素のネタ濃度）、`CONTENT-PIT-001`（参照カルテの `risks`）である。
+ゲート 2 が扱うのはコンテンツ間の ID 参照までであり、教材内部の識別子は `CONTENT-REF-002` が担う。
 
 `caseIds`、`datasetId`、`recipeIds` の参照先は、Markdown コンテンツの ID と `content/known-ids.yml` に登録した ID の和集合から解決する。
 `known-ids.yml` に登録できる接頭辞は `case:`、`dataset:`、`recipe:` に限り、Method と Lesson は必ず実体の Markdown から解決する。

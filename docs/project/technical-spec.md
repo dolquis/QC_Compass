@@ -3,7 +3,7 @@
 | 項目 | 内容 |
 |---|---|
 | 文書名 | QC Compass 技術仕様提案書 |
-| 版 | 1.4（改訂版） |
+| 版 | 1.5（改訂版） |
 | 作成日 | 2026年7月23日 |
 | 改訂日 | 2026年7月30日 |
 | 対象 | ローカル動作するインタラクティブQC・Excel分析Webアプリ |
@@ -654,6 +654,8 @@ export interface AnalysisWorkerApi {
 - 変更前との差を表示可能
 - 色だけに依存しない
 - 変化理由をルールベースで文章化
+
+変化理由のルール表現（観察条件6種と、実況文の3要素）と教材の表示テンプレートは`docs/design/s1-d2-lesson-template-spec.md`（S1-D2 教材テンプレートspec）5章・8章で確定する。
 
 ### 11.4 大量データ
 
@@ -1606,4 +1608,5 @@ iPhone（フェーズ2）
 | 1.2 | 2026年7月27日 | S0-D2 実行基盤spec（Linear DEV-645）の確定内容を反映。21.2のPC版ビルドレイアウトへ`server/serve-local.mjs`を追加し、静的ホスティングへ配置する単位を`app/`の中身だけと明記。詳細仕様は`docs/design/s0-d2-runtime-foundation-spec.md`を参照 |
 | 1.3 | 2026年7月27日 | データ契約spec（`docs/design/data-contract.md`）の新設に伴い、7章と9.1に同文書への参照を追記。型定義そのものの変更はない |
 | 1.4 | 2026年7月30日 | 記述統計API拡張spec（`docs/design/s1-d1-descriptive-api-spec.md`）の新設に伴い、9.3に同文書への参照を追記。技術判断そのものの変更はない |
+| 1.5 | 2026年7月30日 | 教材テンプレートspec（`docs/design/s1-d2-lesson-template-spec.md`）の新設に伴い、11.3に同文書への参照を追記。技術判断そのものの変更はない |
 
