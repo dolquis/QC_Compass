@@ -108,3 +108,20 @@ status: "living"
 > 注: PR #2 / #3 / #4 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
 > （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。PR #2 本文の Human gate 3 点は
 > 2026-07-26 にオーナー回答済み（PoC-1 のゲート追加は不要、分割と起票は実施、OD-008 は AI 決定案＋承認）。
+
+### 2.4 S1 落とし穴ラボと Excel 工房
+
+| Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
+|---|---|---|---|---|
+| DEV-692 | tracking | —（子 PR に集約） | — | — |
+| DEV-693 | review（S1-D1 記述統計 API 拡張 spec） | `docs/design/s1-d1-descriptive-api-spec.md` | `claude/dev-693-hnezf3` | In Progress |
+| DEV-696 | review（S1-D4 分布可視化 spec） | — | — | — |
+| DEV-697 | Human Gate（S1-H1 Excel 実機での期待値採取） | — | — | — |
+| DEV-698 | implementation（S1-I1 記述統計コアの拡張。codex 候補） | — | — | — |
+
+> 注: DEV-693 はセッション指定ブランチ `claude/dev-693-hnezf3` を使用
+> （Linear 自動命名 `dolquis/dev-693-*` の例外として記録。`AGENTS.md` §6）。
+> 成果物は `docs/design/s1-d1-descriptive-api-spec.md`。同 PR で
+> `docs/design/data-contract.md`、`docs/project/technical-spec.md`（版 1.4）、
+> `docs/project/requirements.md` の OD-008 行、`docs/design/task-breakdown.md` 16 章へ
+> 参照を追記した。OD-008 の消化はオーナー承認待ちであり、同 spec 8.8 に承認欄を置いている。

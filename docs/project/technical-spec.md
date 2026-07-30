@@ -3,9 +3,9 @@
 | 項目 | 内容 |
 |---|---|
 | 文書名 | QC Compass 技術仕様提案書 |
-| 版 | 1.3（改訂版） |
+| 版 | 1.4（改訂版） |
 | 作成日 | 2026年7月23日 |
-| 改訂日 | 2026年7月27日 |
+| 改訂日 | 2026年7月30日 |
 | 対象 | ローカル動作するインタラクティブQC・Excel分析Webアプリ |
 | 対象環境（フェーズ1） | Windows版Google Chrome / Microsoft Edge（最新版） |
 | 対象環境（フェーズ2） | iOS版Safari / Edge（検証実機：iPhone SE 第3世代、iPhone 16 Pro） |
@@ -500,6 +500,8 @@ export interface AnalysisResult<T> {
 - 四分位数・パーセンタイルは定義を明示する
 - Excel互換モードでは`PERCENTILE.INC`、`QUARTILE.INC`相当を実装・検証する
 - 中央値・分位点は必要に応じてQuickselectを用いる
+
+分位数の補間方式（Hyndman-Fan type 2 / 6 / 7）の指定方法、最頻値・MAD・変動係数・歪度・尖度の定義、ヒストグラムのビン算法、表示桁と丸め規則は`docs/design/s1-d1-descriptive-api-spec.md`（S1-D1 記述統計API拡張spec）で確定する。
 
 ### 9.4 回帰分析
 
@@ -1603,4 +1605,5 @@ iPhone（フェーズ2）
 | 1.1 | 2026年7月24日 | コンテンツトーン＆ユーモア方針書（版1.1）と整合。コンテンツスキーマへ`funTitle`（ネタ名）、`subtitle`、`humorLevel`（ネタ濃度0〜4）を追加。品質ゲートにネタ濃度超過・正式名未設定・許可外組織名の検査を追加。CLAUDE.md / AGENTS.mdの必須参照にトーン方針書を追加 |
 | 1.2 | 2026年7月27日 | S0-D2 実行基盤spec（Linear DEV-645）の確定内容を反映。21.2のPC版ビルドレイアウトへ`server/serve-local.mjs`を追加し、静的ホスティングへ配置する単位を`app/`の中身だけと明記。詳細仕様は`docs/design/s0-d2-runtime-foundation-spec.md`を参照 |
 | 1.3 | 2026年7月27日 | データ契約spec（`docs/design/data-contract.md`）の新設に伴い、7章と9.1に同文書への参照を追記。型定義そのものの変更はない |
+| 1.4 | 2026年7月30日 | 記述統計API拡張spec（`docs/design/s1-d1-descriptive-api-spec.md`）の新設に伴い、9.3に同文書への参照を追記。技術判断そのものの変更はない |
 
