@@ -30,7 +30,23 @@
     {"id": "sample-stddev", "methodId": "method:sample-stddev", "label": "標本標準偏差", "statistic": "sample-stddev", "decimals": 1, "emphasizeOnChange": true},
     {"id": "iqr", "methodId": "method:interquartile-range", "label": "IQR", "statistic": "interquartile-range", "definition": {"mode": "excel", "excelVersion": "microsoft-365"}, "decimals": 1, "emphasizeOnChange": true}
   ],
-  "observations": [{"id": "after-outlier", "when": {"kind": "control-used", "controlId": "add-outlier"}, "message": "平均と標準偏差は外れ値を追いかけやすく、中央値とIQRは中央付近の変化を主に捉えます。ただし、反応の大きさは元データと外れ値の位置で変わります。", "humorLevel": 1}],
+  "observations": [
+    {
+      "id": "after-outlier",
+      "when": {"kind": "control-used", "controlId": "add-outlier"},
+      "message": {
+        "lead": "平均と標準偏差は、中央値とIQRより大きく変化しています。",
+        "why": "平均と標準偏差はすべての値を使うため、外れ値を追いかけやすいからです。",
+        "checkNext": "反応の大きさは元データと外れ値の位置で変わるため、データ点も確認してください。"
+      },
+      "humorLevel": 1
+    }
+  ],
+  "fallbackObservation": {
+    "lead": "まだ基準データだけを表示しています。",
+    "why": "外れ値を追加する前なので、4指標はいずれも同じ入力を要約しています。",
+    "checkNext": "追加する値を動かし、平均・中央値・標本標準偏差・IQRの変化量を比べてください。"
+  },
   "pitfalls": [{"id": "outlier", "label": "外れ値の影響", "controlId": "add-outlier", "expectedEffect": "平均と標本標準偏差の変化が目立ちます。", "warningLabel": "外れ値管理委員会からの確認事項", "organization": "outlier-committee"}],
   "comparison": [{"id": "center-and-spread", "label": "中心とばらつきの比較", "methodIds": ["method:mean", "method:median", "method:sample-stddev", "method:interquartile-range"], "point": "平均と標準偏差、中央値とIQRを組にして、外れ値への反応を比較します。"}],
   "excelLinks": [
@@ -58,7 +74,8 @@
 普段の測定値から離れた値が一つ見つかりました。平均だけを報告してよいか、元データを
 動かしながら確認します。
 
-## 観察のポイント
+## 種明かし
 
-平均と中央値、標本標準偏差とIQRを組にして見ます。値が動いたことだけで原因を決めず、
-測定条件と記録も確認してください。
+平均と標準偏差はすべての値から計算するため、離れた値の影響が現れやすい指標です。
+中央値とIQRは並べた値の中央付近を見るため、端の値だけが動いた場合は変化が小さくなる
+ことがあります。ただし、値が動いたことだけで原因を決めず、測定条件と記録も確認してください。

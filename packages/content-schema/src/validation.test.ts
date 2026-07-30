@@ -195,10 +195,19 @@ const lesson: InteractiveLesson = {
     {
       id: "after-outlier",
       when: { kind: "control-used", controlId: "add-outlier" },
-      message: "平均のほうが大きく動きます。",
+      message: {
+        lead: "平均のほうが大きく動きます。",
+        why: "平均はすべての値を使うためです。",
+        checkNext: "元データも確認してください。",
+      },
       humorLevel: 1,
     },
   ],
+  fallbackObservation: {
+    lead: "まだ操作していません。",
+    why: "基準データだけを表示しているためです。",
+    checkNext: "外れ値を追加してください。",
+  },
   pitfalls: [
     {
       id: "outlier",
@@ -258,7 +267,8 @@ function validDocuments(): ContentDocument[] {
     {
       relativePath: "content/lessons/mean-vs-median.md",
       frontMatter: structuredClone(lesson),
-      body: "# 平均と中央値\n",
+      body:
+        "# 平均と中央値\n\n## 現場の相談\n\n外れ値を確認します。\n\n## 種明かし\n\n指標を組み合わせます。\n",
     },
   ];
 }
@@ -485,17 +495,113 @@ describe("validateContentDocuments", () => {
     );
   });
 
-  it("aliases、recipeIds、lessonIds、comparison は空配列を許可する", () => {
+  it("aliases、recipeIds、lessonIds、observations は空配列を許可する", () => {
     const report = validateMutation(([document, , lessonDocument]) => {
       frontMatter(document!).aliases = [];
       frontMatter(document!).recipeIds = [];
       frontMatter(document!).lessonIds = [];
       const lessonFields = lessonDocument!.frontMatter as InteractiveLesson;
-      lessonFields.comparison = [];
+      lessonFields.observations = [];
     });
 
     expect(report.findings.map((finding) => finding.code)).not.toContain(
       "CONTENT-REQ-001",
+    );
+  });
+
+  it("教材本文の H1 と規定 H2 の一致を検査する", () => {
+    const invalid = validateMutation(([, , lessonDocument]) => {
+      lessonDocument!.body =
+        "# 別の教材\n\n## 種明かし\n\n先に答えます。\n\n## 現場の相談\n\nあとで相談します。\n";
+    });
+
+    expect(invalid.findings).toContainEqual(
+      expect.objectContaining({ code: "CONTENT-LESSON-001" }),
+    );
+    expect(
+      validateContentDocuments(validDocuments(), { knownIds }).findings,
+    ).not.toContainEqual(
+      expect.objectContaining({ code: "CONTENT-LESSON-001" }),
+    );
+  });
+
+  it("観察文の3要素を空白だけにできない", () => {
+    const invalid = validateMutation(([, , lessonDocument]) => {
+      const lessonFields = lessonDocument!.frontMatter as InteractiveLesson;
+      lessonFields.fallbackObservation.checkNext = "   ";
+    });
+
+    expect(invalid.findings).toContainEqual(
+      expect.objectContaining({
+        code: "CONTENT-LESSON-002",
+        fieldPath: "fallbackObservation.checkNext",
+      }),
+    );
+  });
+
+  it("教材内の指標・操作参照先を検査する", () => {
+    const invalid = validateMutation(([, , lessonDocument]) => {
+      const lessonFields = lessonDocument!.frontMatter as InteractiveLesson;
+      lessonFields.observations[0]!.when = {
+        kind: "metric-delta",
+        metric: "missing-metric",
+        direction: "increase",
+        comparator: ">=",
+        threshold: 0,
+        scale: "absolute",
+      };
+      lessonFields.pitfalls[0]!.controlId = "missing-control";
+    });
+
+    expect(
+      invalid.findings
+        .filter((finding) => finding.code === "CONTENT-REF-002")
+        .map((finding) => finding.scope),
+    ).toEqual(
+      expect.arrayContaining(["missing-metric", "missing-control"]),
+    );
+  });
+
+  it("教材内 ID の種別内重複を検査する", () => {
+    const invalid = validateMutation(([, , lessonDocument]) => {
+      const lessonFields = lessonDocument!.frontMatter as InteractiveLesson;
+      lessonFields.metrics.push(structuredClone(lessonFields.metrics[0]!));
+    });
+
+    expect(invalid.findings).toContainEqual(
+      expect.objectContaining({
+        code: "CONTENT-DUP-002",
+        fieldPath: "metrics.id",
+      }),
+    );
+  });
+
+  it("観察文と教材本体のネタ濃度を整合させる", () => {
+    const invalidObservation = validateMutation(([, , lessonDocument]) => {
+      const lessonFields = lessonDocument!.frontMatter as InteractiveLesson;
+      lessonFields.observations[0]!.humorLevel = 2;
+    });
+    const invalidPitfall = validateMutation(([, , lessonDocument]) => {
+      const lessonFields = lessonDocument!.frontMatter as InteractiveLesson;
+      lessonFields.humorLevel = 0;
+    });
+
+    expect(invalidObservation.findings).toContainEqual(
+      expect.objectContaining({ code: "CONTENT-HUMOR-004" }),
+    );
+    expect(invalidPitfall.findings).toContainEqual(
+      expect.objectContaining({ code: "CONTENT-HUMOR-004" }),
+    );
+  });
+
+  it("教材が参照するカルテにリスクと対策を要求する", () => {
+    const invalid = validateMutation(([meanDocument, medianDocument]) => {
+      frontMatter(meanDocument!).risks = [];
+      frontMatter(medianDocument!).risks = [];
+    });
+
+    expect(invalid.findings).toContainEqual(
+      expect.objectContaining({ code: "CONTENT-PIT-001" }),
     );
   });
 

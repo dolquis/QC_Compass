@@ -48,6 +48,10 @@ test("外部通信を遮断した Chrome / Edge 相当環境で教材を操作�
   await expect(meanCard).toHaveAttribute("data-changed", "true");
   await expect(meanCard.locator("strong")).not.toHaveText(initialMean ?? "");
   await expect(meanCard).toContainText("↑");
+  const explanation = page.locator("details.explanation-panel");
+  await expect(explanation).toHaveAttribute("open", "");
+  await explanation.locator("summary").click();
+  await expect(explanation).not.toHaveAttribute("open", "");
 
   await page.getByRole("button", { name: "初期状態へ戻す" }).click();
   await expect(page.getByText("外れ値を追加していません。")).toBeVisible();
