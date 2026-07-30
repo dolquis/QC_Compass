@@ -276,6 +276,9 @@ export interface InteractiveLesson {
   estimatedMinutes: number;
   contentVersion: string;
 }
+// S1-D4 は図の宣言 `charts: ChartDescriptor[]` を追加する
+// （`docs/design/s1-d4-distribution-chart-spec.md` 9 章）。
+// 図の種類、ビン指定、ひげの定義、オーバーレイ、読み方の補足を原稿側に持たせる。
 ```
 
 要件 8.2 の教材必須構成 10 項目との対応は次のとおりである。
@@ -476,6 +479,10 @@ UI とコンテンツが統計式を持たない状態（技術仕様書 6.2）�
 表現力は落ちるが、実行時評価を持ち込まずに済み、条件の参照先（`metric`、`controlId`）を静的に検査できる。
 その検査は S1-D2 の `CONTENT-REF-002` が実体を与える（5.2）。
 
+S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 9 章）が追加する `ChartDescriptor` と `ChartOverlayRef` も同じ方針に従う。
+図に引く線は `ChartOverlayRef` で宣言し、`metric` は `metrics[].id` を指す。
+描画側は値を受け取るだけで、平均も標準偏差も計算しない（同 spec 4.2、ADR-003）。
+
 MVP の架空組織を型で 3 つに閉じたため、front matter 側は型検査だけで品質ゲート 13 を満たす。
 Markdown 本文に現れる組織名は、拡張候補 7 組織の語を含む正規表現で別途検査する（5.2 のゲート 13）。
 
@@ -608,6 +615,9 @@ severity の 3 段階は次の意味を持つ。
 S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 9.1）は教材テンプレートの検査として 6 件を追加する。
 `CONTENT-LESSON-001`（本文の見出し構成）、`CONTENT-LESSON-002`（観察文の 3 要素が空白のみでない）、`CONTENT-REF-002`（教材内部の `metric` と `controlId` の解決）、`CONTENT-DUP-002`（教材内の識別子の一意性）、`CONTENT-HUMOR-004`（要素のネタ濃度）、`CONTENT-PIT-001`（参照カルテの `risks`）である。
 ゲート 2 が扱うのはコンテンツ間の ID 参照までであり、教材内部の識別子の解決と一意性は `CONTENT-REF-002` と `CONTENT-DUP-002` が担う。
+
+S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 9 章）は図の宣言の検査として `CONTENT-CHART-001`（`charts[]` の `title`、`valueAxisLabel`、`readingHint`、オーバーレイの `label` が空白のみでない）を追加する。
+あわせて `CONTENT-REF-002` の解決対象へ `charts[].overlays[].metric` を、`CONTENT-DUP-002` の一意性検査へ `charts[].id` と `charts[].overlays[].id` を加える。
 
 `caseIds`、`datasetId`、`recipeIds` の参照先は、Markdown コンテンツの ID と `content/known-ids.yml` に登録した ID の和集合から解決する。
 `known-ids.yml` に登録できる接頭辞は `case:`、`dataset:`、`recipe:` に限り、Method と Lesson は必ず実体の Markdown から解決する。
@@ -928,7 +938,7 @@ export interface DiagnosticDefinition {
 | `STAT` | 統計計算一般 | `analysis-core` | 本書、S1-D1 |
 | `REG` | 回帰分析 | `analysis-core` | S4-D1 |
 | `CAP` | 工程能力 | `analysis-core` | S2-D2 |
-| `CHART` | グラフ、管理図 | `apps/web` | S2-D1 |
+| `CHART` | グラフ、管理図 | `apps/web` | S1-D4 |
 | `SEARCH` | 検索、索引生成 | `apps/web` | S3-D1 |
 | `CONTENT` | コンテンツ品質ゲート | `content-schema` | 本書 |
 | `STORE` | IndexedDB、保存 | `apps/web` | S5-D2 |
@@ -966,6 +976,9 @@ export interface DiagnosticDefinition {
 `STAT-SIZE-001` は S0-D3（同 8.2）による改称である。
 旧称 `STAT-N-001` は `SUBJECT` が 1 文字であり、7.1 の書式に適合していなかった。
 閾値 30 は要件 13.2 の目安に基づく S0 の暫定値であり、S1-D1 が再検討する。
+
+`CHART` ドメインの最初の 5 件は S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 10.2）が定義する。
+描画基盤の導入が S2-I3 から S1-I5 へ前倒しされたため、決めるタスクを S2-D1 から移した。
 
 `content-schema`（`CONTENT`）は 5.2 の表に挙げた 19 件と、例外登録の `CONTENT-EXC-001` / `CONTENT-EXC-002`（5.3）の計 21 件を定義する。
 
@@ -1138,6 +1151,10 @@ export interface DescriptiveRequest {
   columnLabel?: string;
   definition?: DefinitionOptions;
 }
+// S1-D1 は `definition` を必須へ変え、`AnalysisJobKind` へ `"histogram"` と
+// `HistogramRequest` を追加する（`docs/design/s1-d1-descriptive-api-spec.md` 9.4）。
+// S1-D4 はさらに `"box-plot"` と `BoxPlotRequest` を追加する
+// （`docs/design/s1-d4-distribution-chart-spec.md` 12.1）。
 ```
 
 `kind` は技術仕様書 10.2 の `AnalysisWorkerApi` のメソッド名に対応する。
