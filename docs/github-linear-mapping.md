@@ -74,6 +74,8 @@ status: "living"
 | DEV-686 | implementation（Dependabot の grouped weekly updates） | PR #16（merged） | `dolquis/dev-686-dependabot-の-npm・github-actions-週次-grouped-updates-を追加する` | Done |
 | DEV-687 | implementation（V8 coverage と analysis-core 性能測定） | PR #17（merged） | `dolquis/dev-687-vitest-v8-coverage-と-analysis-core-性能テスト基盤を追加する` | Done |
 | DEV-689 | implementation（Dependabot major 更新の TS 7 非互換隔離） | PR #22（merged） | `dolquis/dev-689-dependabot-npm-major-更新の-typescript-7-非互換を隔離する` | Done |
+| DEV-690 | implementation（textlint 15 更新と ESLint 10 隔離） | PR #25（merged） | `dolquis/dev-690-eslint-10-を除外して-textlint-15-へ更新する` | Done |
+| DEV-691 | implementation（ESLint plugins の ESLint 10 対応待ち） | —（GitHub ミラー無し） | — | Backlog |
 
 > 注: 2026-07-26 に S0 縦切りを 10 Issue へ分割起票した（設計 3 / 実装 6 / 人間検証 1）。
 > 分解と依存の正典は `docs/design/task-breakdown.md` 5 章 / 15 章。
