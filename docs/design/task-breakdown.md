@@ -345,6 +345,7 @@ S1 の対応は次のとおり。
 | S0-D3 | `docs/design/s0-d3-golden-test-spec.md`、`tests/golden/`（期待値 16 ケース） |
 | S1-D1 | `docs/design/s1-d1-descriptive-api-spec.md` |
 | S1-D2 | `docs/design/s1-d2-lesson-template-spec.md` |
+| S1-D3 | `docs/design/s1-d3-excel-workshop-spec.md` |
 | S1-D4 | `docs/design/s1-d4-distribution-chart-spec.md` |
 
 ## 16. 未決事項の消化予定
@@ -354,7 +355,7 @@ S1 の対応は次のとおり。
 | OD-005 | CSV 最大推奨行数 | S5-D1 で案を出し、S5-H1 で確定 |
 | OD-006 | xlsx 読み込みのフェーズ | S6-R1 の MVP 評価時に判断 |
 | OD-008 | 回帰と検定の表示桁と丸め規則 | S1-D1 で AI が決定案を作り、オーナーが承認する（2026年7月26日にこの運用を承認）。決定案は `docs/design/s1-d1-descriptive-api-spec.md` 8 章、承認欄は同 8.8 |
-| OD-009 | Excel 永続版の分類方法 | S1-D3 |
+| OD-009 | Excel 永続版の分類方法 | S1-D3 で AI が決定案を作り、オーナーが承認する（OD-008 と同じ運用）。決定案は `docs/design/s1-d3-excel-workshop-spec.md` 3 章、承認欄は同 3.8 |
 | OD-011 | コンテンツレビュー体制 | S8-D1（当面は開発者本人が担う） |
 | OD-012 | 静的ホスティングサービス選定 | HG-6 として将来構想時に判断 |
 | OD-002 | 職場 PC での未署名 EXE 可否 | S8-H1 |

@@ -116,11 +116,13 @@ status: "living"
 | DEV-692 | tracking | —（子 PR に集約） | — | — |
 | DEV-693 | review（S1-D1 記述統計 API 拡張 spec） | PR #27 `docs/design/s1-d1-descriptive-api-spec.md`（merged） | `claude/dev-693-hnezf3` | Done |
 | DEV-694 | review（S1-D2 教材テンプレート spec） | `docs/design/s1-d2-lesson-template-spec.md` | `dolquis/dev-694-s1-d2-教材テンプレート-spec-10-ブロック構成の-interactivelesson-型と` | In Progress |
+| DEV-695 | review（S1-D3 Excel 工房データモデル spec） | `docs/design/s1-d3-excel-workshop-spec.md` | `claude/dev-695-efc13v` | In Progress |
 | DEV-696 | review（S1-D4 分布可視化 spec） | `docs/design/s1-d4-distribution-chart-spec.md` | `claude/s1-d4-distribution-visualization-ii2x5j` | In Progress |
 | DEV-697 | Human Gate（S1-H1 Excel 実機での期待値採取） | — | — | — |
 | DEV-698 | implementation（S1-I1 記述統計コアの拡張。codex 候補） | — | — | — |
 | DEV-699 | implementation（S1-I2 落とし穴ラボ共通機構。codex 候補） | PR #30 | `dolquis/dev-699-s1-i2-落とし穴ラボの共通機構-外れ値操作・標本数変更・分布切替・結論反転の通知（codex-候補）` | In Review |
 | DEV-701 | implementation（S1-I3 教材 4 本。codex 候補） | — | — | — |
+| DEV-702 | implementation（S1-I4 Excel 工房 最小。codex 候補） | — | — | — |
 
 > 注: DEV-693 はセッション指定ブランチ `claude/dev-693-hnezf3` を使用
 > （Linear 自動命名 `dolquis/dev-693-*` の例外として記録。`AGENTS.md` §6）。
@@ -132,6 +134,15 @@ status: "living"
 > 注: DEV-694 は Linear 自動命名のブランチを使用。成果物は
 > `docs/design/s1-d2-lesson-template-spec.md`。同 PR で `docs/design/data-contract.md`
 > （4.4 / 4.6 / 4.9 / 5.2）と `docs/project/technical-spec.md` 11.3 へ参照と差分を反映した。
+>
+> 注: DEV-695 はセッション指定ブランチ `claude/dev-695-efc13v` を使用
+> （Linear 自動命名 `dolquis/dev-695-*` の例外として記録。`AGENTS.md` §6）。成果物は
+> `docs/design/s1-d3-excel-workshop-spec.md`。同 PR で `docs/design/data-contract.md`
+> （4.2 / 4.3 / 4.5 / 5.2 / 11 章）、`docs/project/technical-spec.md`（版 1.7。6.3 / 7.5）、
+> `docs/project/requirements.md` の OD-009 行、`docs/design/task-breakdown.md`（15 章 / 16 章）
+> へ参照と差分を反映した。OD-009 の消化はオーナー承認待ちであり、同 spec 3.8 に承認欄を置いている。
+> Excel の機能の有無は一次情報を確認できたセルだけを確定させ、残りは `unverified` として
+> S1-H1（DEV-697）の採取項目へ送っている（同 spec 3.5、13.2）。
 >
 > 注: DEV-696 はセッション指定ブランチ `claude/s1-d4-distribution-visualization-ii2x5j`
 > を使用（Linear 自動命名の例外として記録。`AGENTS.md` §6）。成果物は
