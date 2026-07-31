@@ -1,7 +1,7 @@
 ---
 title: "記述統計 API 拡張 spec（S1-D1） — QC Compass"
-version: "0.1-draft"
-date: "2026-07-30"
+version: "0.2-draft"
+date: "2026-07-31"
 language: "ja-JP"
 status: "living"
 ---
@@ -662,6 +662,8 @@ export type StatisticKey =
 `quantile` は確率 p を伴う統計量であり、p は `CalculationMetadata.parameters` に `{ p: number }` として記録する。
 `histogram` は `DescriptiveSummary` の一部ではないため、`descriptive-summary` と同じく複合結果を指すキーとして `StatisticKey` にだけ現れる。
 
+S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 6.1）は箱ひげ図のために `"box-plot"` を同じ扱いで追加する。
+
 ### 9.2 `DescriptiveSummary`
 
 ```ts
@@ -704,6 +706,9 @@ export function histogram(
 ```
 
 `descriptive` の引数は変わらないが、`DefinitionOptions` の形が 3.2 で変わる。
+
+箱ひげ図の 5 数と外れ値を返す `boxPlot` は S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 6.1）が定める。
+実装先は S1-I5 の PR であり、S1-I1 の範囲には含めない（同 spec 12.3）。
 
 個別の統計量を返すスカラー関数（`mean` や `median` と同じ形）は、追加分については用意しない。
 S0 のスカラー関数は教材の指標表示が 1 統計量ずつ呼ぶ形に合わせたものだが、内部では毎回 `computeSummary` を実行しており、指標が増えるほど同じ計算を繰り返す。
@@ -754,6 +759,10 @@ export interface HistogramRequest {
 | `STAT-MODE-002` | warning | 必要 | 同数の最頻値が上限（10 件）を超える |
 | `STAT-BIN-001` | warning | 必要 | 選んだビン規則が破綻し、別の規則へ退避した |
 | `STAT-BIN-002` | warning | 必要 | ビン数が上限（200）に達したため打ち切った |
+
+S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 10.3）は箱ひげ図のために 2 件を追加する。
+`STAT-BOX-001`（warning、代替提示が必要）は四分位範囲が 0 でひげが潰れ、多くの点が外れ値になる場合に立てる。
+`STAT-BOX-002`（error、代替提示は不要）はひげの倍率が有限の正の数でない場合に立てる（同 spec 6.2.1）。
 
 `requiresAlternative` が真のコードは `alternatives` を空配列にできない（data-contract 6.3）。
 それぞれの代替は次を既定とする。
@@ -925,3 +934,4 @@ S1-D4 へ渡す前提は次の 2 点である。
 | 版 | 日付 | 主な変更 |
 |---|---|---|
 | 0.1-draft | 2026年7月30日 | 初版。分位数の方式切替、追加 7 種の統計量の定義、最頻値の返し方、ヒストグラムのビン算法、表示桁と丸め規則（OD-008 の決定案）、`analysis-core` の型と診断コード 9 件、S1-H1 の採取項目 8 件、data-contract と S0-D3 spec への差分を確定 |
+| 0.2-draft | 2026年7月31日 | S1-D4（`docs/design/s1-d4-distribution-chart-spec.md`）が箱ひげ図のために追加する `"box-plot"` キー、`boxPlot` 関数、`STAT-BOX-001` / `STAT-BOX-002` への参照を 9.1 / 9.3 / 10.1 へ追記。本書が確定した定義そのものの変更はない |

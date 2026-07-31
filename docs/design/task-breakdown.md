@@ -1,6 +1,6 @@
 ---
 title: "タスク分解と依存関係 — QC Compass"
-version: "0.5-draft"
+version: "0.6-draft"
 date: "2026-07-30"
 language: "ja-JP"
 status: "living"
@@ -160,6 +160,7 @@ S1-D4 と S1-I5 は 0.5-draft で追加した。
 
 S2-I3 の範囲は 0.5-draft で縮小した。
 ECharts の導入と共通の描画ラッパーは S1-I5 へ移し、S2-I3 には散布図に固有の大量点集約とドラッグ操作だけを残す。
+両者の境界は S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 4.3、13.2）が確定した。
 
 ## 8. S3 検索と百科
 
@@ -334,7 +335,7 @@ S1 の対応は次のとおり。
 依存関係は各 Issue の blocked by と 5 章および 6 章の依存グラフが一致している。
 着手可能な Issue の判定は、該当ステージの章の依存列と Linear の状態を突き合わせて行う（状態の正典は Linear。1 章）。
 
-S0 の設計タスクが確定させた仕様は、次の文書として `docs/design/` に置いた。
+設計タスクが確定させた仕様は、次の文書として `docs/design/` に置いた。
 下流の実装タスクはこれらを直接の入力とする。
 
 | 本書の ID | 成果物 |
@@ -342,6 +343,9 @@ S0 の設計タスクが確定させた仕様は、次の文書として `docs/d
 | S0-D1 | `docs/design/data-contract.md` |
 | S0-D2 | `docs/design/s0-d2-runtime-foundation-spec.md`、`docs/decisions/2026-07-27-adr-hash-url-state.md`（ADR-010） |
 | S0-D3 | `docs/design/s0-d3-golden-test-spec.md`、`tests/golden/`（期待値 16 ケース） |
+| S1-D1 | `docs/design/s1-d1-descriptive-api-spec.md` |
+| S1-D2 | `docs/design/s1-d2-lesson-template-spec.md` |
+| S1-D4 | `docs/design/s1-d4-distribution-chart-spec.md` |
 
 ## 16. 未決事項の消化予定
 
@@ -365,3 +369,4 @@ S0 の設計タスクが確定させた仕様は、次の文書として `docs/d
 | 0.3-draft | 2026年7月26日 | Linear の枠確保により S0 の 10 分割を完了。15章を起票済みの Issue 対応表へ差し替え、分割保留の記述を削除 |
 | 0.4-draft | 2026年7月29日 | 15章の壊れた表ヘッダーを除去し、着手可否を Linear と突き合わせて判定する記述へ改めた。S0 設計 3 件の成果物一覧と DEV-672 の行を追加 |
 | 0.5-draft | 2026年7月30日 | S1 を起票粒度へ更新。分布可視化を S1 へ前倒しして S1-D4 と S1-I5 を追加し、S2-I3 を散布図固有へ縮小（6章・7章・14章）。最頻値とヒストグラムのビン算法を S1-D1 の範囲へ追加（6章）。6章に依存グラフを追加。Web Worker 境界が S0-I5 で回避済みであること、および Excel 実機採取の範囲を解析的導出で狭められることを 14章へ追記。15章へ S1 の Linear 対応表を追加 |
+| 0.6-draft | 2026年7月30日 | 15章の成果物一覧へ S1-D1 / S1-D2 / S1-D4 の spec を追加。7章の S2-I3 の縮小理由に S1-D4 の責務境界（同 spec 4.3、13.2）への参照を追記 |
