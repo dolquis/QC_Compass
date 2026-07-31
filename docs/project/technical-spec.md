@@ -3,9 +3,9 @@
 | 項目 | 内容 |
 |---|---|
 | 文書名 | QC Compass 技術仕様提案書 |
-| 版 | 1.5（改訂版） |
+| 版 | 1.6（改訂版） |
 | 作成日 | 2026年7月23日 |
-| 改訂日 | 2026年7月30日 |
+| 改訂日 | 2026年7月31日 |
 | 対象 | ローカル動作するインタラクティブQC・Excel分析Webアプリ |
 | 対象環境（フェーズ1） | Windows版Google Chrome / Microsoft Edge（最新版） |
 | 対象環境（フェーズ2） | iOS版Safari / Edge（検証実機：iPhone SE 第3世代、iPhone 16 Pro） |
@@ -105,7 +105,7 @@
 | ルーティング | 軽量なクライアントルーター | 教材ID、検索条件、戻る操作の維持 |
 | 状態管理 | Zustand | 小さく分離しやすいグローバル状態 |
 | スキーマ検証 | Zod | コンテンツ、ワークスペース、入力データの検証 |
-| グラフ | Apache ECharts 6系 | Canvas/SVG、散布図、箱ひげ、時系列、レスポンシブ |
+| グラフ | Apache ECharts 6系（Canvasレンダラのみ） | 散布図、箱ひげ、時系列、レスポンシブ。SVGレンダラは外部通信ゼロのビルド検査を通らないため登録しない（`docs/design/s1-d4-distribution-chart-spec.md` 3.3） |
 | 独自図解 | D3の必要モジュール＋SVG/Canvas | 軸、スケール、ドラッグ、教育用独自表現 |
 | 表 | TanStack Table系＋仮想スクロール | 大量行、列設定、ソート、アクセシビリティ |
 | ストレージ | IndexedDB＋Dexie | 構造化データ、履歴、ワークスペース |
@@ -633,11 +633,13 @@ export interface AnalysisWorkerApi {
 
 | 用途 | 方式 |
 |---|---|
-| 一般的な散布図、折れ線、箱ひげ | ECharts Canvas |
+| 一般的な散布図、折れ線、箱ひげ、ヒストグラム | ECharts Canvas |
 | 印刷・少数要素・アクセシブルな独自図 | SVG |
 | 大量点・ドラッグ中 | Canvas |
-| 平均、中央値、規格線の教材 | 独自SVG/Canvas |
+| 平均、中央値、規格線の教材 | 1次元の点プロット等は独自SVG。EChartsで描く図の上に引く線と帯は`markLine`／`markArea`で描き、同じ図を二重実装しない |
 | 表形式の代替 | HTML Table |
+
+ECharts の同梱方針（バレルimportの禁止、Canvasレンダラのみ、`chart-engine`チャンクの分離）と、ヒストグラム・箱ひげ図・オーバーレイの描画契約は`docs/design/s1-d4-distribution-chart-spec.md`（S1-D4 分布可視化spec）3章・5章から7章で確定する。
 
 ### 11.2 操作イベント
 
@@ -672,6 +674,8 @@ export interface AnalysisWorkerApi {
 - キーボードで選べる代表点またはデータ一覧
 - パターン、線種、記号の併用
 - `prefers-reduced-motion`対応
+
+S1時点で必ず満たす最低ラインの6項目と、S6-D1へ送る項目の切り分けは`docs/design/s1-d4-distribution-chart-spec.md` 8章で確定する。
 
 ---
 
@@ -1000,8 +1004,11 @@ HTTPヘッダーを設定できないため、`<meta http-equiv="Content-Securit
 |---|---:|
 | 初期アプリシェルJavaScript | gzip換算700KB以下を目標 |
 | 初期CSS | gzip換算100KB以下を目標 |
-| 教材別チャンク | 1チャンク350KB以下を目標 |
+| 描画基盤チャンク（`chart-engine`） | gzip換算200KB以下を目標 |
+| 教材別チャンク | 1チャンクgzip換算350KB以下を目標 |
 | 初期検索索引 | 2MB以下を目標 |
+
+JavaScriptとCSSの予算はいずれもgzip換算で読む。`chart-engine`の200KBはECharts 6.1系の実測（gzip 179.52KB）に基づく（`docs/design/s1-d4-distribution-chart-spec.md` 3.5、3.7）。予算の超過はビルド時に検査する。
 
 #### iOS携帯版
 
@@ -1019,7 +1026,7 @@ PC版では次を遅延読み込みする。
 - 管理図
 - Gage R&R
 - 大規模検索索引
-- EChartsの使用頻度が低いチャート
+- 描画基盤（ECharts本体と登録モジュールをまとめた`chart-engine`チャンク。`docs/design/s1-d4-distribution-chart-spec.md` 3.6）
 - Excel高度分析ガイド
 
 携帯版ではdynamic importを使わず、機能を選別して同梱する。
@@ -1609,4 +1616,5 @@ iPhone（フェーズ2）
 | 1.3 | 2026年7月27日 | データ契約spec（`docs/design/data-contract.md`）の新設に伴い、7章と9.1に同文書への参照を追記。型定義そのものの変更はない |
 | 1.4 | 2026年7月30日 | 記述統計API拡張spec（`docs/design/s1-d1-descriptive-api-spec.md`）の新設に伴い、9.3に同文書への参照を追記。技術判断そのものの変更はない |
 | 1.5 | 2026年7月30日 | 教材テンプレートspec（`docs/design/s1-d2-lesson-template-spec.md`）の新設に伴い、11.3に同文書への参照を追記。技術判断そのものの変更はない |
+| 1.6 | 2026年7月31日 | 分布可視化spec（`docs/design/s1-d4-distribution-chart-spec.md`）の新設を反映。3.1のグラフをCanvasレンダラのみへ限定（SVGレンダラは外部通信ゼロのビルド検査を通らない）。11.1のオーバーレイ方式を明記。11.5に同文書8章への参照を追記。18.1へ描画基盤チャンクの予算（gzip換算200KB）を追加し予算表の単位をgzip換算に統一。18.2の遅延読み込み対象を`chart-engine`チャンクへ具体化 |
 
