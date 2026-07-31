@@ -119,7 +119,7 @@ status: "living"
 | DEV-696 | review（S1-D4 分布可視化 spec） | `docs/design/s1-d4-distribution-chart-spec.md` | `claude/s1-d4-distribution-visualization-ii2x5j` | In Progress |
 | DEV-697 | Human Gate（S1-H1 Excel 実機での期待値採取） | — | — | — |
 | DEV-698 | implementation（S1-I1 記述統計コアの拡張。codex 候補） | — | — | — |
-| DEV-699 | implementation（S1-I2 落とし穴ラボ共通機構。codex 候補） | — | — | — |
+| DEV-699 | implementation（S1-I2 落とし穴ラボ共通機構。codex 候補） | PR #30 | `dolquis/dev-699-s1-i2-落とし穴ラボの共通機構-外れ値操作・標本数変更・分布切替・結論反転の通知（codex-候補）` | In Review |
 | DEV-701 | implementation（S1-I3 教材 4 本。codex 候補） | — | — | — |
 
 > 注: DEV-693 はセッション指定ブランチ `claude/dev-693-hnezf3` を使用

@@ -259,8 +259,9 @@ const simulationControlSchema = z.discriminatedUnion("kind", [
     .strict(),
 ]);
 
-const observationConditionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("always") }).strict(),
+const comparatorSchema = z.enum([">", ">=", "<", "<="]);
+
+const leafObservationConditionSchema = z.discriminatedUnion("kind", [
   z
     .object({ kind: z.literal("control-used"), controlId: z.string() })
     .strict(),
@@ -268,7 +269,7 @@ const observationConditionSchema = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("metric-threshold"),
       metric: z.string(),
-      comparator: z.enum([">", ">=", "<", "<="]),
+      comparator: comparatorSchema,
       threshold: z.number(),
     })
     .strict(),
@@ -277,9 +278,60 @@ const observationConditionSchema = z.discriminatedUnion("kind", [
       kind: z.literal("metric-gap"),
       metricA: z.string(),
       metricB: z.string(),
-      comparator: z.enum([">", ">=", "<", "<="]),
-      threshold: z.number(),
+      comparator: comparatorSchema,
+      threshold: z.number().nonnegative(),
       scale: z.enum(["absolute", "relative"]),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("metric-delta"),
+      metric: z.string(),
+      direction: z.enum(["increase", "decrease", "any"]),
+      comparator: comparatorSchema,
+      threshold: z.number().nonnegative(),
+      scale: z.enum(["absolute", "relative"]),
+    })
+    .strict(),
+]);
+
+const observationConditionSchema = z.union([
+  leafObservationConditionSchema,
+  z
+    .object({
+      kind: z.literal("all"),
+      conditions: z.array(leafObservationConditionSchema).min(1),
+    })
+    .strict(),
+]);
+
+const observationMessageSchema = z
+  .object({
+    lead: z.string(),
+    why: z.string(),
+    checkNext: z.string(),
+  })
+  .strict();
+
+const flipConditionSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("metric-order"),
+      metricA: z.string(),
+      metricB: z.string(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("threshold-cross"),
+      metric: z.string(),
+      threshold: z.number(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("sign-change"),
+      metric: z.string(),
     })
     .strict(),
 ]);
@@ -296,72 +348,87 @@ export const interactiveLessonSchema = z
       .object({
         kind: z.literal("dataset-edit"),
         datasetId: datasetIdSchema,
-        controls: z.array(simulationControlSchema),
+        controls: z.array(simulationControlSchema).min(1),
         seed: nonNegativeInteger,
         generatorVersion: z.string(),
       })
       .strict(),
-    metrics: z.array(
-      z
-        .object({
-          id: z.string(),
-          methodId: methodIdSchema,
-          label: z.string(),
-          statistic: statisticKeySchema,
-          definition: definitionOptionsSchema.optional(),
-          decimals: nonNegativeInteger,
-          emphasizeOnChange: z.boolean(),
-        })
-        .strict(),
-    ),
+    metrics: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            methodId: methodIdSchema,
+            label: z.string(),
+            statistic: statisticKeySchema,
+            definition: definitionOptionsSchema.optional(),
+            decimals: nonNegativeInteger,
+            emphasizeOnChange: z.boolean(),
+          })
+          .strict(),
+      )
+      .min(1),
     observations: z.array(
       z
         .object({
           id: z.string(),
           when: observationConditionSchema,
-          message: z.string(),
+          message: observationMessageSchema,
           humorLevel: humorLevelSchema,
         })
         .strict(),
     ),
-    pitfalls: z.array(
-      z
-        .object({
-          id: z.string(),
-          label: z.string(),
-          controlId: z.string(),
-          expectedEffect: z.string(),
-          warningLabel: z.string().optional(),
-          organization: z
-            .enum([
-              "excel-police-qc",
-              "denominator-preservation",
-              "outlier-committee",
-            ])
-            .optional(),
-          conclusionFlipNotice: z.string().optional(),
-        })
-        .strict(),
-    ),
-    comparison: z.array(
-      z
-        .object({
-          id: z.string(),
-          label: z.string(),
-          methodIds: z.array(methodIdSchema),
-          point: z.string(),
-        })
-        .strict(),
-    ),
-    excelLinks: z.array(
-      z
-        .object({
-          excelId: z.string().regex(/^excel:[a-z0-9]+(?:-[a-z0-9]+)*$/),
-          methodId: methodIdSchema,
-          note: z.string().optional(),
-        })
-        .strict(),
-    ),
+    fallbackObservation: observationMessageSchema,
+    pitfalls: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            label: z.string(),
+            controlId: z.string(),
+            expectedEffect: z.string(),
+            warningLabel: z.string().optional(),
+            organization: z
+              .enum([
+                "excel-police-qc",
+                "denominator-preservation",
+                "outlier-committee",
+              ])
+              .optional(),
+            conclusionFlip: z
+              .object({
+                when: flipConditionSchema,
+                notice: z.string(),
+              })
+              .strict()
+              .optional(),
+          })
+          .strict(),
+      )
+      .min(1),
+    comparison: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            label: z.string(),
+            methodIds: z.array(methodIdSchema),
+            point: z.string(),
+          })
+          .strict(),
+      )
+      .min(1),
+    excelLinks: z
+      .array(
+        z
+          .object({
+            excelId: z.string().regex(/^excel:[a-z0-9]+(?:-[a-z0-9]+)*$/),
+            methodId: methodIdSchema,
+            note: z.string().optional(),
+          })
+          .strict(),
+      )
+      .min(1),
     conclusion: z
       .object({
         takeaways: z.array(z.string()),
@@ -369,7 +436,7 @@ export const interactiveLessonSchema = z
         relatedMethodIds: z.array(methodIdSchema),
       })
       .strict(),
-    methodIds: z.array(methodIdSchema),
+    methodIds: z.array(methodIdSchema).min(1),
     accessibilitySummary: z.string(),
     estimatedMinutes: positiveInteger,
     contentVersion: z.string(),
@@ -430,6 +497,9 @@ export type ContentCategory = z.infer<typeof contentCategorySchema>;
 export type HumorLevel = z.infer<typeof humorLevelSchema>;
 export type StatisticKey = z.infer<typeof statisticKeySchema>;
 export type DefinitionOptions = z.infer<typeof definitionOptionsSchema>;
+export type ObservationMessage = z.infer<typeof observationMessageSchema>;
+export type ObservationCondition = z.infer<typeof observationConditionSchema>;
+export type FlipCondition = z.infer<typeof flipConditionSchema>;
 
 export function isMethodEntry(entry: ContentEntry): entry is MethodEntry {
   return "kind" in entry;

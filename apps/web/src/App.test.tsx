@@ -3,6 +3,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "./App";
+import {
+  meanMedianLesson,
+  meanMedianLessonSections,
+  meanMedianMethods,
+} from "./lesson-content";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
@@ -63,7 +68,9 @@ describe("平均と中央値 Lesson Runtime", () => {
   });
 
   it("外れ値のドラッグ操作で指標を更新し、色以外でも増減を示す", async () => {
-    const slider = container.querySelector<HTMLInputElement>("#outlier-value");
+    const slider = container.querySelector<HTMLInputElement>(
+      '[data-control-kind="add-outlier"]',
+    );
     expect(slider).not.toBeNull();
 
     await act(async () => {
@@ -78,10 +85,65 @@ describe("平均と中央値 Lesson Runtime", () => {
     expect(changedCards.length).toBeGreaterThan(0);
     expect(container.textContent).toMatch(/↑ 増加/u);
     expect(container.querySelector('[role="status"]')?.textContent).toBeTruthy();
+
+    const deleteButton = Array.from(container.querySelectorAll("button")).find(
+      (button) => button.textContent?.includes("追加した外れ値を削除"),
+    );
+    await act(async () => {
+      deleteButton?.click();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("外れ値を追加していません");
+    expect(container.querySelectorAll('[data-changed="true"]')).toHaveLength(0);
+  });
+
+  it("宣言された教材ブロックを固定順で表示し、種明かしを操作後に開く", async () => {
+    const headings = Array.from(
+      container.querySelectorAll("main h1, main h2, main summary"),
+      (element) => element.textContent?.trim(),
+    );
+    expect(headings).toEqual([
+      "平均と中央値",
+      "現場の相談",
+      "まず予想する",
+      "触ってみる",
+      "数字の実況",
+      "事件を起こす",
+      "07種明かし",
+      "指標カルテ",
+      "相棒と代替",
+      "Excelで再現する",
+      "現場へ持ち帰る",
+    ]);
+    expect(
+      Array.from(
+        container.querySelectorAll(".step-number"),
+        (element) => element.textContent,
+      ),
+    ).toEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"]);
+    const details = container.querySelector<HTMLDetailsElement>(
+      ".explanation-panel",
+    );
+    expect(details?.open).toBe(false);
+
+    const slider = container.querySelector<HTMLInputElement>(
+      '[data-control-kind="add-outlier"]',
+    );
+    await act(async () => {
+      if (slider) setRangeValue(slider, "90");
+      await Promise.resolve();
+    });
+
+    expect(details?.open).toBe(true);
+    details?.removeAttribute("open");
+    expect(details?.open).toBe(false);
   });
 
   it("初期状態へ戻すと追加した外れ値と予想をリセットする", async () => {
-    const slider = container.querySelector<HTMLInputElement>("#outlier-value");
+    const slider = container.querySelector<HTMLInputElement>(
+      '[data-control-kind="add-outlier"]',
+    );
     const prediction = container.querySelector<HTMLInputElement>(
       'input[name="prediction"]',
     );
@@ -103,5 +165,93 @@ describe("平均と中央値 Lesson Runtime", () => {
     expect(container.textContent).toContain("外れ値を追加していません");
     expect(container.querySelectorAll('[data-changed="true"]')).toHaveLength(0);
     expect(prediction?.checked).toBe(false);
+  });
+
+  it("教材由来の識別子はdata属性へ置き、複数表示でもDOM idを重複させない", async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <>
+          <App />
+          <App />
+        </>,
+      );
+    });
+
+    const controls = Array.from(
+      container.querySelectorAll<HTMLInputElement>(
+        '[data-control-kind="add-outlier"]',
+      ),
+    );
+    const ids = controls.map((control) => control.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).not.toContain("outlier-value");
+    for (const control of controls) {
+      expect(
+        container.querySelector(`label[for="${control.id}"]`),
+      ).not.toBeNull();
+    }
+  });
+
+  it("1指標がnullでも他の指標・警告・観察文を表示し続ける", async () => {
+    const lesson = structuredClone(meanMedianLesson);
+    lesson.simulation.controls.push({
+      kind: "sample-size",
+      id: "sample-size",
+      label: "標本数",
+      min: 1,
+      max: 2,
+      step: 1,
+    });
+    lesson.observations.unshift({
+      id: "small-sample",
+      when: { kind: "control-used", controlId: "sample-size" },
+      message: {
+        lead: "標本数を小さくしました。",
+        why: "値が1件では標本標準偏差を計算できません。",
+        checkNext: "計算できる指標と警告を確認してください。",
+      },
+      humorLevel: 1,
+    });
+
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <App
+          lesson={lesson}
+          methods={meanMedianMethods}
+          sections={meanMedianLessonSections}
+          initialValues={[1, 2]}
+        />,
+      );
+    });
+
+    const sampleSize = container.querySelector<HTMLInputElement>(
+      '[data-control-id="sample-size"]',
+    );
+    await act(async () => {
+      if (sampleSize) setRangeValue(sampleSize, "1");
+      await Promise.resolve();
+    });
+
+    expect(
+      container.querySelector('[data-metric-id="mean"] strong')?.textContent,
+    ).toBe("1.0");
+    expect(
+      container.querySelector(
+        '[data-metric-id="sample-stddev"] strong',
+      )?.textContent,
+    ).toBe("計算できません");
+    expect(container.querySelector(".metric-warning")?.textContent).toContain(
+      "必要な自由度が不足",
+    );
+    expect(container.textContent).toContain("標本数を小さくしました。");
   });
 });

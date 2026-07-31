@@ -10,6 +10,7 @@ import {
   synonymFileSchema,
   type ContentEntry,
   type GateExceptionFile,
+  type InteractiveLesson,
   type MethodEntry,
   type SynonymFile,
 } from "./schema.ts";
@@ -64,6 +65,12 @@ export const qualityCodeSeverity = {
   "CONTENT-TITLE-003": "error",
   "CONTENT-ORG-001": "error",
   "CONTENT-ORG-002": "warning",
+  "CONTENT-LESSON-001": "error",
+  "CONTENT-LESSON-002": "error",
+  "CONTENT-REF-002": "error",
+  "CONTENT-DUP-002": "error",
+  "CONTENT-HUMOR-004": "error",
+  "CONTENT-PIT-001": "error",
   "CONTENT-EXC-001": "error",
   "CONTENT-EXC-002": "warning",
 } as const satisfies Record<string, ValidationSeverity>;
@@ -262,6 +269,223 @@ function entryReferences(entry: ContentEntry): Array<readonly [string, string]> 
   ];
 }
 
+function observationReferences(
+  condition: InteractiveLesson["observations"][number]["when"],
+  fieldPath: string,
+): Array<readonly [string, string, "metric" | "control"]> {
+  if (condition.kind === "all") {
+    return condition.conditions.flatMap((item, index) =>
+      observationReferences(item, `${fieldPath}.conditions.${index}`),
+    );
+  }
+  switch (condition.kind) {
+    case "control-used":
+      return [[`${fieldPath}.controlId`, condition.controlId, "control"]];
+    case "metric-threshold":
+    case "metric-delta":
+      return [[`${fieldPath}.metric`, condition.metric, "metric"]];
+    case "metric-gap":
+      return [
+        [`${fieldPath}.metricA`, condition.metricA, "metric"],
+        [`${fieldPath}.metricB`, condition.metricB, "metric"],
+      ];
+  }
+}
+
+function flipReferences(
+  condition: NonNullable<
+    InteractiveLesson["pitfalls"][number]["conclusionFlip"]
+  >["when"],
+  fieldPath: string,
+): Array<readonly [string, string, "metric"]> {
+  switch (condition.kind) {
+    case "metric-order":
+      return [
+        [`${fieldPath}.metricA`, condition.metricA, "metric"],
+        [`${fieldPath}.metricB`, condition.metricB, "metric"],
+      ];
+    case "threshold-cross":
+    case "sign-change":
+      return [[`${fieldPath}.metric`, condition.metric, "metric"]];
+  }
+}
+
+function duplicateValues(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) duplicates.add(value);
+    seen.add(value);
+  }
+  return [...duplicates];
+}
+
+function validateLesson(
+  document: ContentDocument,
+  lesson: InteractiveLesson,
+  methodsById: ReadonlyMap<string, MethodEntry>,
+  push: (finding: ValidationFinding) => void,
+): void {
+  const headings = document.body
+    .split(/\r?\n/u)
+    .flatMap((line) => {
+      const match = /^(#{1,2})\s+(.+?)\s*$/u.exec(line);
+      return match ? [{ level: match[1]!.length, text: match[2]! }] : [];
+    });
+  const levelOne = headings.filter((heading) => heading.level === 1);
+  const levelTwo = headings
+    .filter((heading) => heading.level === 2)
+    .map((heading) => heading.text);
+  if (
+    levelOne.length !== 1 ||
+    levelOne[0]?.text !== lesson.name ||
+    levelTwo.length !== 2 ||
+    levelTwo[0] !== "現場の相談" ||
+    levelTwo[1] !== "種明かし"
+  ) {
+    push(
+      makeFinding(
+        document,
+        "CONTENT-LESSON-001",
+        "body",
+        "H1 を教材名と一致させ、H2 は「現場の相談」「種明かし」の順で2件だけ記述してください",
+        lesson.id,
+      ),
+    );
+  }
+
+  const messages = [
+    ...lesson.observations.map((observation, index) => ({
+      value: observation.message,
+      path: `observations.${index}.message`,
+    })),
+    { value: lesson.fallbackObservation, path: "fallbackObservation" },
+  ];
+  for (const { value, path } of messages) {
+    for (const key of ["lead", "why", "checkNext"] as const) {
+      if (!nonBlank(value[key])) {
+        push(
+          makeFinding(
+            document,
+            "CONTENT-LESSON-002",
+            `${path}.${key}`,
+            "観察文の lead、why、checkNext は空白にできません",
+            lesson.id,
+          ),
+        );
+      }
+    }
+  }
+
+  const metricIds = new Set(lesson.metrics.map((metric) => metric.id));
+  const controlIds = new Set(
+    lesson.simulation.controls.map((control) => control.id),
+  );
+  const internalReferences = [
+    ...lesson.observations.flatMap((observation, index) =>
+      observationReferences(observation.when, `observations.${index}.when`),
+    ),
+    ...lesson.pitfalls.flatMap((pitfall, index) => [
+      [
+        `pitfalls.${index}.controlId`,
+        pitfall.controlId,
+        "control" as const,
+      ] as const,
+      ...(pitfall.conclusionFlip
+        ? flipReferences(
+            pitfall.conclusionFlip.when,
+            `pitfalls.${index}.conclusionFlip.when`,
+          )
+        : []),
+    ]),
+  ];
+  for (const [fieldPath, referencedId, kind] of internalReferences) {
+    const known = kind === "metric" ? metricIds : controlIds;
+    if (!known.has(referencedId)) {
+      push(
+        makeFinding(
+          document,
+          "CONTENT-REF-002",
+          fieldPath,
+          `教材内の参照先 ${referencedId} がありません。${kind === "metric" ? "metrics" : "simulation.controls"} に登録してください`,
+          lesson.id,
+          referencedId,
+        ),
+      );
+    }
+  }
+
+  const identifierGroups = [
+    ["metrics", lesson.metrics.map((item) => item.id)],
+    ["simulation.controls", lesson.simulation.controls.map((item) => item.id)],
+    ["observations", lesson.observations.map((item) => item.id)],
+    ["pitfalls", lesson.pitfalls.map((item) => item.id)],
+    ["comparison", lesson.comparison.map((item) => item.id)],
+    ["prediction.options", lesson.prediction.options.map((item) => item.id)],
+  ] as const;
+  for (const [fieldPath, values] of identifierGroups) {
+    for (const duplicate of duplicateValues(values)) {
+      push(
+        makeFinding(
+          document,
+          "CONTENT-DUP-002",
+          `${fieldPath}.id`,
+          `教材内 ID ${duplicate} が重複しています。種別内で一意にしてください`,
+          lesson.id,
+          duplicate,
+        ),
+      );
+    }
+  }
+
+  lesson.observations.forEach((observation, index) => {
+    if (observation.humorLevel > lesson.humorLevel) {
+      push(
+        makeFinding(
+          document,
+          "CONTENT-HUMOR-004",
+          `observations.${index}.humorLevel`,
+          "観察文のネタ濃度が教材本体を超えています",
+          lesson.id,
+          observation.id,
+        ),
+      );
+    }
+  });
+  if (
+    lesson.humorLevel === 0 &&
+    lesson.pitfalls.some(
+      (pitfall) => pitfall.warningLabel || pitfall.organization,
+    )
+  ) {
+    push(
+      makeFinding(
+        document,
+        "CONTENT-HUMOR-004",
+        "pitfalls",
+        "ネタ濃度 0 の教材では warningLabel と organization を使用できません",
+        lesson.id,
+      ),
+    );
+  }
+
+  if (
+    !lesson.methodIds.some(
+      (methodId) => (methodsById.get(methodId)?.risks.length ?? 0) > 0,
+    )
+  ) {
+    push(
+      makeFinding(
+        document,
+        "CONTENT-PIT-001",
+        "methodIds",
+        "参照する指標カルテのうち1件以上にリスクと対策を登録してください",
+        lesson.id,
+      ),
+    );
+  }
+}
+
 function applyExceptions(
   findings: ValidationFinding[],
   rawExceptions: unknown,
@@ -431,6 +655,11 @@ export function validateContentDocuments(
   }
   const synonyms: SynonymFile =
     synonymResult.success ? synonymResult.data : { synonyms: [] };
+  const methodsById = new Map(
+    entries
+      .filter(isMethodEntry)
+      .map((entry) => [entry.id, entry] as const),
+  );
 
   for (const { document, entry } of validatedDocuments) {
     const requiredArrays = isMethodEntry(entry)
@@ -454,8 +683,8 @@ export function validateContentDocuments(
           "prediction.options",
           "simulation.controls",
           "metrics",
-          "observations",
           "pitfalls",
+          "comparison",
           "excelLinks",
           "conclusion.takeaways",
           "conclusion.relatedMethodIds",
@@ -675,16 +904,19 @@ export function validateContentDocuments(
         owners.add(entry.id);
         searchOwners.set(normalized, owners);
       }
-    } else if (!nonBlank(entry.accessibilitySummary)) {
-      push(
-        makeFinding(
-          document,
-          "CONTENT-A11Y-001",
-          "accessibilitySummary",
-          "教材のアクセシビリティ要約が空です。操作と変化を文章で説明してください",
-          entry.id,
-        ),
-      );
+    } else {
+      validateLesson(document, entry, methodsById, push);
+      if (!nonBlank(entry.accessibilitySummary)) {
+        push(
+          makeFinding(
+            document,
+            "CONTENT-A11Y-001",
+            "accessibilitySummary",
+            "教材のアクセシビリティ要約が空です。操作と変化を文章で説明してください",
+            entry.id,
+          ),
+        );
+      }
     }
 
     const contentText = [document.body, ...collectStringValues(entry)].join("\n");

@@ -19,8 +19,42 @@ function parseJsonFrontMatter<T>(source: string): T {
   return JSON.parse(match[1]) as T;
 }
 
+export interface LessonBodySections {
+  consultation: string[];
+  explanation: string[];
+}
+
+function parseLessonBodySections(source: string): LessonBodySections {
+  const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/u, "");
+  const sections = new Map<string, string[]>();
+  let heading = "";
+  for (const line of body.split(/\r?\n/u)) {
+    const match = /^##\s+(.+?)\s*$/u.exec(line);
+    if (match?.[1]) {
+      heading = match[1];
+      sections.set(heading, []);
+    } else if (heading) {
+      sections.get(heading)?.push(line);
+    }
+  }
+  const paragraphs = (name: string): string[] => {
+    const lines = sections.get(name) ?? [];
+    return lines
+      .join("\n")
+      .trim()
+      .split(/\r?\n\s*\r?\n/u)
+      .map((paragraph) => paragraph.replace(/\s*\r?\n\s*/gu, " ").trim())
+      .filter(Boolean);
+  };
+  return {
+    consultation: paragraphs("現場の相談"),
+    explanation: paragraphs("種明かし"),
+  };
+}
+
 export const meanMedianLesson =
   parseJsonFrontMatter<InteractiveLesson>(lessonSource);
+export const meanMedianLessonSections = parseLessonBodySections(lessonSource);
 
 const datasetSources: Readonly<Record<string, string>> = {
   "dataset:mean-median": meanMedianDatasetSource,

@@ -43,11 +43,16 @@ test("外部通信を遮断した Chrome / Edge 相当環境で教材を操作�
   await expect(meanCard).toBeVisible();
   const initialMean = await meanCard.locator("strong").textContent();
 
-  await page.locator("#outlier-value").fill("100");
+  await page.locator('[data-control-kind="add-outlier"]').fill("100");
   await expect(page.getByText("現在は100を追加しています。")).toBeVisible();
   await expect(meanCard).toHaveAttribute("data-changed", "true");
+  await expect(meanCard).toHaveCSS("animation-name", "metric-change-highlight");
   await expect(meanCard.locator("strong")).not.toHaveText(initialMean ?? "");
   await expect(meanCard).toContainText("↑");
+  const explanation = page.locator("details.explanation-panel");
+  await expect(explanation).toHaveAttribute("open", "");
+  await explanation.locator("summary").click();
+  await expect(explanation).not.toHaveAttribute("open", "");
 
   await page.getByRole("button", { name: "初期状態へ戻す" }).click();
   await expect(page.getByText("外れ値を追加していません。")).toBeVisible();
@@ -61,4 +66,17 @@ test("外部通信を遮断した Chrome / Edge 相当環境で教材を操作�
     browserErrors,
     `ブラウザーエラーを検出しました:\n${browserErrors.join("\n")}`,
   ).toEqual([]);
+});
+
+test("動きを減らす設定では強調アニメーションを止め、増減表示は残す", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const meanCard = page.locator('[data-metric-id="mean"]');
+  await page.locator('[data-control-kind="add-outlier"]').fill("100");
+  await expect(meanCard).toHaveAttribute("data-changed", "true");
+  await expect(meanCard).toHaveCSS("animation-name", "none");
+  await expect(meanCard).toContainText("↑");
 });

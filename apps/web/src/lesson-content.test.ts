@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   lessonDatasetValues,
   meanMedianLesson,
+  meanMedianLessonSections,
 } from "./lesson-content";
 
 describe("lesson content", () => {
@@ -18,6 +19,15 @@ describe("lesson content", () => {
 
     expect(() => lessonDatasetValues(unknownDatasetLesson)).toThrow(
       "教材データセット dataset:unknown を読み込めません。",
+    );
+  });
+
+  it("本文の現場の相談と種明かしをコード実行なしで分離する", () => {
+    expect(meanMedianLessonSections.consultation.join(" ")).toContain(
+      "普段の測定値から離れた値",
+    );
+    expect(meanMedianLessonSections.explanation.join(" ")).toContain(
+      "平均と標準偏差はすべての値",
     );
   });
 });
