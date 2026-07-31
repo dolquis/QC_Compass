@@ -616,7 +616,8 @@ S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 9.1）は教材テンプレ�
 `CONTENT-LESSON-001`（本文の見出し構成）、`CONTENT-LESSON-002`（観察文の 3 要素が空白のみでない）、`CONTENT-REF-002`（教材内部の `metric` と `controlId` の解決）、`CONTENT-DUP-002`（教材内の識別子の一意性）、`CONTENT-HUMOR-004`（要素のネタ濃度）、`CONTENT-PIT-001`（参照カルテの `risks`）である。
 ゲート 2 が扱うのはコンテンツ間の ID 参照までであり、教材内部の識別子の解決と一意性は `CONTENT-REF-002` と `CONTENT-DUP-002` が担う。
 
-S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 9 章）は図の宣言の検査として `CONTENT-CHART-001`（`charts[]` の `title`、`valueAxisLabel`、`readingHint`、オーバーレイの `label` が空白のみでない）を追加する。
+S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 9 章）は図の宣言の検査として 2 件を追加する。
+`CONTENT-CHART-001`（`charts[]` の `title`、`valueAxisLabel`、`readingHint`、オーバーレイの `label` が空白のみでない）と、`CONTENT-CHART-002`（ひげの倍率が有限かつ正である。同 spec 6.2.1）である。
 あわせて `CONTENT-REF-002` の解決対象へ `charts[].overlays[].metric` を、`CONTENT-DUP-002` の一意性検査へ `charts[].id` と `charts[].overlays[].id` を加える。
 
 `caseIds`、`datasetId`、`recipeIds` の参照先は、Markdown コンテンツの ID と `content/known-ids.yml` に登録した ID の和集合から解決する。

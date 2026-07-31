@@ -5,7 +5,7 @@
 | 文書名 | QC Compass 技術仕様提案書 |
 | 版 | 1.6（改訂版） |
 | 作成日 | 2026年7月23日 |
-| 改訂日 | 2026年7月30日 |
+| 改訂日 | 2026年7月31日 |
 | 対象 | ローカル動作するインタラクティブQC・Excel分析Webアプリ |
 | 対象環境（フェーズ1） | Windows版Google Chrome / Microsoft Edge（最新版） |
 | 対象環境（フェーズ2） | iOS版Safari / Edge（検証実機：iPhone SE 第3世代、iPhone 16 Pro） |
@@ -1008,7 +1008,7 @@ HTTPヘッダーを設定できないため、`<meta http-equiv="Content-Securit
 | 教材別チャンク | 1チャンクgzip換算350KB以下を目標 |
 | 初期検索索引 | 2MB以下を目標 |
 
-JavaScriptとCSSの予算はいずれもgzip換算で読む。`chart-engine`の200KBはECharts 6.1系の実測（gzip 178.82KB）に基づく（`docs/design/s1-d4-distribution-chart-spec.md` 3.5、3.7）。予算の超過はビルド時に検査する。
+JavaScriptとCSSの予算はいずれもgzip換算で読む。`chart-engine`の200KBはECharts 6.1系の実測（gzip 179.52KB）に基づく（`docs/design/s1-d4-distribution-chart-spec.md` 3.5、3.7）。予算の超過はビルド時に検査する。
 
 #### iOS携帯版
 
@@ -1616,5 +1616,5 @@ iPhone（フェーズ2）
 | 1.3 | 2026年7月27日 | データ契約spec（`docs/design/data-contract.md`）の新設に伴い、7章と9.1に同文書への参照を追記。型定義そのものの変更はない |
 | 1.4 | 2026年7月30日 | 記述統計API拡張spec（`docs/design/s1-d1-descriptive-api-spec.md`）の新設に伴い、9.3に同文書への参照を追記。技術判断そのものの変更はない |
 | 1.5 | 2026年7月30日 | 教材テンプレートspec（`docs/design/s1-d2-lesson-template-spec.md`）の新設に伴い、11.3に同文書への参照を追記。技術判断そのものの変更はない |
-| 1.6 | 2026年7月30日 | 分布可視化spec（`docs/design/s1-d4-distribution-chart-spec.md`）の新設を反映。3.1のグラフをCanvasレンダラのみへ限定（SVGレンダラは外部通信ゼロのビルド検査を通らない）。11.1のオーバーレイ方式を明記。11.5に同文書8章への参照を追記。18.1へ描画基盤チャンクの予算（gzip換算200KB）を追加し予算表の単位をgzip換算に統一。18.2の遅延読み込み対象を`chart-engine`チャンクへ具体化 |
+| 1.6 | 2026年7月31日 | 分布可視化spec（`docs/design/s1-d4-distribution-chart-spec.md`）の新設を反映。3.1のグラフをCanvasレンダラのみへ限定（SVGレンダラは外部通信ゼロのビルド検査を通らない）。11.1のオーバーレイ方式を明記。11.5に同文書8章への参照を追記。18.1へ描画基盤チャンクの予算（gzip換算200KB）を追加し予算表の単位をgzip換算に統一。18.2の遅延読み込み対象を`chart-engine`チャンクへ具体化 |
 

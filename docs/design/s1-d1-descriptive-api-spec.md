@@ -1,7 +1,7 @@
 ---
 title: "記述統計 API 拡張 spec（S1-D1） — QC Compass"
 version: "0.2-draft"
-date: "2026-07-30"
+date: "2026-07-31"
 language: "ja-JP"
 status: "living"
 ---
@@ -760,8 +760,9 @@ export interface HistogramRequest {
 | `STAT-BIN-001` | warning | 必要 | 選んだビン規則が破綻し、別の規則へ退避した |
 | `STAT-BIN-002` | warning | 必要 | ビン数が上限（200）に達したため打ち切った |
 
-S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 10.3）は箱ひげ図のために `STAT-BOX-001`（warning、代替提示が必要）を追加する。
-四分位範囲が 0 でひげが潰れ、多くの点が外れ値になる場合に立てる。
+S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 10.3）は箱ひげ図のために 2 件を追加する。
+`STAT-BOX-001`（warning、代替提示が必要）は四分位範囲が 0 でひげが潰れ、多くの点が外れ値になる場合に立てる。
+`STAT-BOX-002`（error、代替提示は不要）はひげの倍率が有限の正の数でない場合に立てる（同 spec 6.2.1）。
 
 `requiresAlternative` が真のコードは `alternatives` を空配列にできない（data-contract 6.3）。
 それぞれの代替は次を既定とする。
@@ -933,4 +934,4 @@ S1-D4 へ渡す前提は次の 2 点である。
 | 版 | 日付 | 主な変更 |
 |---|---|---|
 | 0.1-draft | 2026年7月30日 | 初版。分位数の方式切替、追加 7 種の統計量の定義、最頻値の返し方、ヒストグラムのビン算法、表示桁と丸め規則（OD-008 の決定案）、`analysis-core` の型と診断コード 9 件、S1-H1 の採取項目 8 件、data-contract と S0-D3 spec への差分を確定 |
-| 0.2-draft | 2026年7月30日 | S1-D4（`docs/design/s1-d4-distribution-chart-spec.md`）が箱ひげ図のために追加する `"box-plot"` キー、`boxPlot` 関数、`STAT-BOX-001` への参照を 9.1 / 9.3 / 10.1 へ追記。本書が確定した定義そのものの変更はない |
+| 0.2-draft | 2026年7月31日 | S1-D4（`docs/design/s1-d4-distribution-chart-spec.md`）が箱ひげ図のために追加する `"box-plot"` キー、`boxPlot` 関数、`STAT-BOX-001` / `STAT-BOX-002` への参照を 9.1 / 9.3 / 10.1 へ追記。本書が確定した定義そのものの変更はない |
