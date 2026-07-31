@@ -68,7 +68,9 @@ describe("平均と中央値 Lesson Runtime", () => {
   });
 
   it("外れ値のドラッグ操作で指標を更新し、色以外でも増減を示す", async () => {
-    const slider = container.querySelector<HTMLInputElement>("#outlier-value");
+    const slider = container.querySelector<HTMLInputElement>(
+      '[data-control-kind="add-outlier"]',
+    );
     expect(slider).not.toBeNull();
 
     await act(async () => {
@@ -98,15 +100,14 @@ describe("平均と中央値 Lesson Runtime", () => {
 
   it("宣言された教材ブロックを固定順で表示し、種明かしを操作後に開く", async () => {
     const headings = Array.from(
-      container.querySelectorAll("main h2, main summary"),
+      container.querySelectorAll("main h1, main h2, main summary"),
       (element) => element.textContent?.trim(),
     );
     expect(headings).toEqual([
+      "平均と中央値",
       "現場の相談",
       "まず予想する",
       "触ってみる",
-      "データ点を観察する",
-      "指標の変化",
       "数字の実況",
       "事件を起こす",
       "07種明かし",
@@ -115,12 +116,20 @@ describe("平均と中央値 Lesson Runtime", () => {
       "Excelで再現する",
       "現場へ持ち帰る",
     ]);
+    expect(
+      Array.from(
+        container.querySelectorAll(".step-number"),
+        (element) => element.textContent,
+      ),
+    ).toEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"]);
     const details = container.querySelector<HTMLDetailsElement>(
       ".explanation-panel",
     );
     expect(details?.open).toBe(false);
 
-    const slider = container.querySelector<HTMLInputElement>("#outlier-value");
+    const slider = container.querySelector<HTMLInputElement>(
+      '[data-control-kind="add-outlier"]',
+    );
     await act(async () => {
       if (slider) setRangeValue(slider, "90");
       await Promise.resolve();
@@ -132,7 +141,9 @@ describe("平均と中央値 Lesson Runtime", () => {
   });
 
   it("初期状態へ戻すと追加した外れ値と予想をリセットする", async () => {
-    const slider = container.querySelector<HTMLInputElement>("#outlier-value");
+    const slider = container.querySelector<HTMLInputElement>(
+      '[data-control-kind="add-outlier"]',
+    );
     const prediction = container.querySelector<HTMLInputElement>(
       'input[name="prediction"]',
     );
@@ -154,6 +165,36 @@ describe("平均と中央値 Lesson Runtime", () => {
     expect(container.textContent).toContain("外れ値を追加していません");
     expect(container.querySelectorAll('[data-changed="true"]')).toHaveLength(0);
     expect(prediction?.checked).toBe(false);
+  });
+
+  it("教材由来の識別子はdata属性へ置き、複数表示でもDOM idを重複させない", async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <>
+          <App />
+          <App />
+        </>,
+      );
+    });
+
+    const controls = Array.from(
+      container.querySelectorAll<HTMLInputElement>(
+        '[data-control-kind="add-outlier"]',
+      ),
+    );
+    const ids = controls.map((control) => control.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).not.toContain("outlier-value");
+    for (const control of controls) {
+      expect(
+        container.querySelector(`label[for="${control.id}"]`),
+      ).not.toBeNull();
+    }
   });
 
   it("1指標がnullでも他の指標・警告・観察文を表示し続ける", async () => {
@@ -193,7 +234,7 @@ describe("平均と中央値 Lesson Runtime", () => {
     });
 
     const sampleSize = container.querySelector<HTMLInputElement>(
-      "#sample-size-value",
+      '[data-control-id="sample-size"]',
     );
     await act(async () => {
       if (sampleSize) setRangeValue(sampleSize, "1");

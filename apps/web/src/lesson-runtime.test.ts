@@ -12,6 +12,7 @@ import {
   evaluateConclusionFlipEdges,
   evaluateObservationCondition,
   lessonDefinition,
+  lessonSimulationResult,
   lessonSimulationValues,
   metricReadings,
   selectObservationMessages,
@@ -49,7 +50,30 @@ describe("lesson runtime contract", () => {
     });
   });
 
-  it("宣言された操作だけで外れ値・標本数・分布・時系列を変更する", () => {
+  it("対応表がない指標には無関係な警告を割り当てない", () => {
+    const lesson = structuredClone(meanMedianLesson);
+    lesson.metrics = [
+      {
+        ...lesson.metrics[0]!,
+        id: "median-only",
+        statistic: "median",
+      },
+    ];
+    const result = descriptive([1, 2], "reject", { mode: "general" });
+    if (!result.value) {
+      throw new Error("記述統計の結果が得られませんでした。");
+    }
+    const readings = metricReadings(lesson, {
+      ...result,
+      value: { ...result.value, median: null },
+    });
+
+    expect(result.warnings.length).toBeGreaterThan(0);
+    expect(readings[0]).toMatchObject({ value: null });
+    expect(readings[0]?.warning).toBeUndefined();
+  });
+
+  it("操作種別の固定順で外れ値・標本数・分布・時系列を変更する", () => {
     const lesson = structuredClone(meanMedianLesson);
     lesson.simulation.controls = [
       lesson.simulation.controls[0]!,
@@ -68,6 +92,11 @@ describe("lesson runtime contract", () => {
         options: ["normal", "bimodal"],
       },
       {
+        kind: "remove-point",
+        id: "remove-point",
+        label: "末尾の点を除く",
+      },
+      {
         kind: "shuffle-time-order",
         id: "shuffle",
         label: "時系列をシャッフル",
@@ -81,20 +110,82 @@ describe("lesson runtime contract", () => {
         "add-outlier": 99,
         "sample-size": 6,
         distribution: "bimodal",
+        "remove-point": true,
         shuffle: true,
       },
     };
+    const result = lessonSimulationResult(lesson, initialValues, changed);
 
-    expect(lessonSimulationValues(lesson, initialValues, changed)).toHaveLength(
-      6,
-    );
+    expect(result.values).toHaveLength(6);
+    expect(
+      [...result.outlierIndexes].map((index) => result.values[index]),
+    ).toEqual([99]);
     expect(
       usedSimulationControlIds(lesson, initialValues, changed),
     ).toEqual(
-      new Set(["add-outlier", "sample-size", "distribution", "shuffle"]),
+      new Set([
+        "add-outlier",
+        "sample-size",
+        "distribution",
+        "remove-point",
+        "shuffle",
+      ]),
     );
-    expect(lessonSimulationValues(lesson, initialValues, changed)).toEqual(
-      lessonSimulationValues(lesson, initialValues, changed),
+    expect(lessonSimulationResult(lesson, initialValues, changed)).toEqual(
+      result,
+    );
+
+    const reorderedLesson = structuredClone(lesson);
+    reorderedLesson.simulation.controls.reverse();
+    expect(
+      lessonSimulationResult(reorderedLesson, initialValues, changed),
+    ).toEqual(result);
+  });
+
+  it("分布切替の初期状態ではdatasetIdの値を保持する", () => {
+    const lesson = structuredClone(meanMedianLesson);
+    lesson.simulation.controls = [
+      {
+        kind: "distribution",
+        id: "distribution",
+        label: "分布",
+        options: ["normal", "bimodal"],
+      },
+    ];
+    const initialValues = [10, 11, 12, 13];
+    const initial = createLessonSimulationState(lesson, initialValues);
+
+    expect(initial.controls.distribution).toBeNull();
+    expect(lessonSimulationValues(lesson, initialValues, initial)).toEqual(
+      initialValues,
+    );
+    expect(
+      usedSimulationControlIds(lesson, initialValues, initial),
+    ).toEqual(new Set());
+  });
+
+  it("標本数を増やすとseed付き復元抽出を行い、巡回複製しない", () => {
+    const lesson = structuredClone(meanMedianLesson);
+    lesson.simulation.controls = [
+      {
+        kind: "sample-size",
+        id: "sample-size",
+        label: "標本数",
+        min: 2,
+        max: 12,
+        step: 1,
+      },
+    ];
+    const initialValues = [10, 11, 12, 13];
+    const state = {
+      controls: { "sample-size": 12 },
+    };
+    const values = lessonSimulationValues(lesson, initialValues, state);
+
+    expect(values).toHaveLength(12);
+    expect(values).not.toEqual([10, 11, 12, 13, 10, 11, 12, 13, 10, 11, 12, 13]);
+    expect(lessonSimulationValues(lesson, initialValues, state)).toEqual(
+      values,
     );
   });
 });

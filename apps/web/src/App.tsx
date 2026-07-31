@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -29,6 +30,7 @@ import {
   createLessonSimulationState,
   deltaLabel,
   evaluateConclusionFlipEdges,
+  lessonSimulationResult,
   lessonSimulationValues,
   lessonDefinition,
   metricMap,
@@ -67,11 +69,11 @@ export interface AppProps {
 
 function PointPlot({
   values,
-  highlightedIndex,
+  highlightedIndexes,
   valueRange,
 }: {
   values: readonly number[];
-  highlightedIndex?: number | undefined;
+  highlightedIndexes: ReadonlySet<number>;
   valueRange: readonly [number, number];
 }) {
   const [minimum, maximum] = valueRange;
@@ -88,7 +90,7 @@ function PointPlot({
       {values.map((value, index) => (
         <span
           className={`point-plot__point ${
-            highlightedIndex === index
+            highlightedIndexes.has(index)
               ? "point-plot__point--outlier"
               : ""
           }`}
@@ -120,6 +122,7 @@ function LessonRuntime({
   sections = meanMedianLessonSections,
   initialValues: providedInitialValues,
 }: AppProps = {}) {
+  const controlDomPrefix = useId();
   const initialValues = useMemo(
     () =>
       providedInitialValues
@@ -158,10 +161,12 @@ function LessonRuntime({
   const explanation = useRef<HTMLDetailsElement>(null);
   const explanationWasOpened = useRef(false);
 
-  const values = useMemo(
-    () => lessonSimulationValues(lesson, initialValues, simulationState),
+  const simulationResult = useMemo(
+    () => lessonSimulationResult(lesson, initialValues, simulationState),
     [initialValues, lesson, simulationState],
   );
+  const values = simulationResult.values;
+  const highlightedIndexes = simulationResult.outlierIndexes;
   const usedControlIds = useMemo(
     () =>
       usedSimulationControlIds(
@@ -172,11 +177,6 @@ function LessonRuntime({
     [initialValues, lesson, simulationState],
   );
   const hasInteracted = usedControlIds.size > 0;
-  const addedOutlier = lesson.simulation.controls.some(
-    (control) =>
-      control.kind === "add-outlier" &&
-      typeof simulationState.controls[control.id] === "number",
-  );
   const outlierRange = lesson.simulation.controls.find(
     (control) => control.kind === "add-outlier",
   )?.valueRange;
@@ -332,6 +332,7 @@ function LessonRuntime({
 
       <main id="lesson" className="lesson-layout">
         <section className="lesson-intro" aria-labelledby="lesson-title">
+          <p className="step-number">01</p>
           <p className="eyebrow">直感ラボ · {lesson.estimatedMinutes}分</p>
           <p className="fun-title">{lesson.funTitle}</p>
           <h1 id="lesson-title">{lesson.name}</h1>
@@ -341,7 +342,7 @@ function LessonRuntime({
 
         <section className="content-panel" aria-labelledby="consultation-title">
           <div className="section-heading">
-            <p className="step-number">01</p>
+            <p className="step-number">02</p>
             <div>
               <h2 id="consultation-title">現場の相談</h2>
               <p>{lesson.question}</p>
@@ -354,7 +355,7 @@ function LessonRuntime({
 
         <aside className="control-panel" aria-labelledby="controls-title">
           <div className="section-heading">
-            <p className="step-number">02</p>
+            <p className="step-number">03</p>
             <div>
               <h2 id="controls-title">まず予想する</h2>
               <p>{lesson.prediction.question}</p>
@@ -379,19 +380,17 @@ function LessonRuntime({
           <div className="control-divider" />
 
           <div className="section-heading">
-            <p className="step-number">03</p>
+            <p className="step-number">04</p>
             <div>
               <h2>触ってみる</h2>
               <p>教材に宣言された操作でデータを変え、指標を再計算します。</p>
             </div>
           </div>
           <div className="simulation-controls">
-            {lesson.simulation.controls.map((control) => {
+            {lesson.simulation.controls.map((control, controlIndex) => {
               const value = simulationState.controls[control.id];
-              const inputId =
-                control.kind === "add-outlier" && control.id === "add-outlier"
-                  ? "outlier-value"
-                  : `${control.id}-value`;
+              const inputId = `${controlDomPrefix}-control-${controlIndex}`;
+              const helpId = `${inputId}-help`;
               switch (control.kind) {
                 case "add-outlier": {
                   const displayedValue =
@@ -409,6 +408,8 @@ function LessonRuntime({
                       <input
                         id={inputId}
                         type="range"
+                        data-control-id={control.id}
+                        data-control-kind={control.kind}
                         min={control.valueRange[0]}
                         max={control.valueRange[1]}
                         value={displayedValue}
@@ -418,12 +419,9 @@ function LessonRuntime({
                             Number(event.currentTarget.value),
                           )
                         }
-                        aria-describedby={`${control.id}-help`}
+                        aria-describedby={helpId}
                       />
-                      <p
-                        id={`${control.id}-help`}
-                        className="control-help"
-                      >
+                      <p id={helpId} className="control-help">
                         現在は
                         {typeof value === "number"
                           ? `${value}を追加しています。`
@@ -446,7 +444,10 @@ function LessonRuntime({
                   return (
                     <label className="toggle-control" key={control.id}>
                       <input
+                        id={inputId}
                         type="checkbox"
+                        data-control-id={control.id}
+                        data-control-kind={control.kind}
                         checked={value === true}
                         onChange={(event) =>
                           updateControl(control.id, event.currentTarget.checked)
@@ -465,6 +466,8 @@ function LessonRuntime({
                       <input
                         id={inputId}
                         type="range"
+                        data-control-id={control.id}
+                        data-control-kind={control.kind}
                         min={control.min}
                         max={control.max}
                         step={control.step}
@@ -488,11 +491,17 @@ function LessonRuntime({
                       <span>{control.label}</span>
                       <select
                         id={inputId}
+                        data-control-id={control.id}
+                        data-control-kind={control.kind}
                         value={typeof value === "string" ? value : ""}
                         onChange={(event) =>
-                          updateControl(control.id, event.currentTarget.value)
+                          updateControl(
+                            control.id,
+                            event.currentTarget.value || null,
+                          )
                         }
                       >
+                        <option value="">元データ</option>
                         {control.options.map((option) => (
                           <option value={option} key={option}>
                             {option}
@@ -509,25 +518,28 @@ function LessonRuntime({
           </button>
         </aside>
 
-        <section className="visual-panel" aria-labelledby="visual-title">
+        <section
+          className="visual-panel insight-panel"
+          aria-labelledby="visual-title"
+        >
           <div className="section-heading section-heading--wide">
-            <p className="step-number">04</p>
+            <p className="step-number">05</p>
             <div>
-              <h2 id="visual-title">データ点を観察する</h2>
-              <p>端の一点が、中心とばらつきへどう伝わるかを見ます。</p>
+              <h2 id="visual-title">数字の実況</h2>
+              <p>データ点、指標の増減、観察メッセージを順に確認します。</p>
             </div>
             <span className="sample-count">{values.length}点</span>
           </div>
           <PointPlot
             values={values}
-            highlightedIndex={addedOutlier ? values.length - 1 : undefined}
+            highlightedIndexes={highlightedIndexes}
             valueRange={plotRange}
           />
           <div className="dataset-row" aria-label="現在のデータ値">
             {values.map((value, index) => (
               <span
                 className={
-                  addedOutlier && index === values.length - 1
+                  highlightedIndexes.has(index)
                     ? "dataset-value dataset-value--outlier"
                     : "dataset-value"
                 }
@@ -537,13 +549,15 @@ function LessonRuntime({
               </span>
             ))}
           </div>
-        </section>
 
-        <section id="metrics" className="metrics-panel" aria-labelledby="metrics-title">
+          <div
+            id="metrics"
+            className="metrics-panel"
+            aria-labelledby="metrics-title"
+          >
           <div className="section-heading">
-            <p className="step-number">05</p>
             <div>
-              <h2 id="metrics-title">指標の変化</h2>
+              <h3 id="metrics-title">指標の変化</h3>
               <p>色に加えて、矢印と増減量で変化を示します。</p>
             </div>
           </div>
@@ -571,7 +585,7 @@ function LessonRuntime({
                     className={`metric-card ${changed ? "metric-card--changed" : ""}`}
                     data-metric-id={metric.id}
                     data-changed={changed ? "true" : "false"}
-                    key={metric.id}
+                    key={`${metric.id}:${metric.value ?? "null"}`}
                   >
                     <p>{metric.label}</p>
                     <strong>
@@ -594,11 +608,11 @@ function LessonRuntime({
               })}
             </div>
           )}
-        </section>
+          </div>
 
-        <section className="observation-panel" aria-labelledby="observation-title">
+          <div className="observation-panel" aria-labelledby="observation-title">
           <p className="eyebrow">観察されたこと</p>
-          <h2 id="observation-title">数字の実況</h2>
+          <h3 id="observation-title">観察メッセージ</h3>
           <div role="status" aria-live="polite" className="observation-list">
             {observationMessages.map((message) => (
               <article key={`${message.lead}-${message.checkNext}`}>
@@ -619,6 +633,7 @@ function LessonRuntime({
           <p className="caution-note">
             この変化だけで原因や良否は確定できません。元データ、測定条件、時間順も確認してください。
           </p>
+          </div>
         </section>
 
         <section className="content-panel pitfall-panel" aria-labelledby="pitfall-title">

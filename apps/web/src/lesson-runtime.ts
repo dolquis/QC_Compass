@@ -29,6 +29,16 @@ export interface LessonSimulationState {
   controls: Readonly<Record<string, SimulationControlValue>>;
 }
 
+export interface LessonSimulationResult {
+  values: number[];
+  outlierIndexes: ReadonlySet<number>;
+}
+
+interface SimulationPoint {
+  value: number;
+  isOutlier: boolean;
+}
+
 export interface ObservationEvaluationState {
   initialMetrics: ReadonlyMap<string, number | null>;
   currentMetrics: ReadonlyMap<string, number | null>;
@@ -112,13 +122,14 @@ function warningForNullMetric(
   statistic: StatisticKey,
   warnings: readonly AnalysisWarning[],
 ): AnalysisWarning | undefined {
-  if (
-    statistic === "sample-variance" ||
-    statistic === "sample-stddev"
-  ) {
-    return warnings.find((warning) => warning.code === "STAT-DF-002");
-  }
-  return warnings[0];
+  const warningCodeByStatistic: Partial<Record<StatisticKey, string>> = {
+    "sample-variance": "STAT-DF-002",
+    "sample-stddev": "STAT-DF-002",
+  };
+  const warningCode = warningCodeByStatistic[statistic];
+  return warningCode
+    ? warnings.find((warning) => warning.code === warningCode)
+    : undefined;
 }
 
 export function metricReadings(
@@ -169,7 +180,7 @@ export function createLessonSimulationState(
               Math.min(control.max, Math.max(control.min, initialValues.length)),
             ];
           case "distribution":
-            return [control.id, control.options[0] ?? ""];
+            return [control.id, null];
         }
       }),
     ),
@@ -192,38 +203,89 @@ function normalSample(random: () => number): number {
   return Math.sqrt(-2 * Math.log(first)) * Math.cos(2 * Math.PI * second);
 }
 
+function stableStringHash(value: string): number {
+  let hash = 2_166_136_261;
+  for (const character of value) {
+    hash = Math.imul(hash ^ character.codePointAt(0)!, 16_777_619);
+  }
+  return hash >>> 0;
+}
+
+function controlSeed(lesson: InteractiveLesson, controlId: string): number {
+  return (
+    lesson.simulation.seed ^
+    stableStringHash(`${lesson.simulation.generatorVersion}:${controlId}`)
+  ) >>> 0;
+}
+
 function generatedDistribution(
   distribution: string,
   count: number,
   seed: number,
-): number[] {
+): SimulationPoint[] {
   const random = seededRandom(seed);
   return Array.from({ length: count }, (_, index) => {
+    let value: number;
     switch (distribution) {
       case "normal":
-        return 50 + normalSample(random) * 10;
+        value = 50 + normalSample(random) * 10;
+        break;
       case "lognormal":
-        return Math.exp(3.7 + normalSample(random) * 0.35);
+        value = Math.exp(3.7 + normalSample(random) * 0.35);
+        break;
       case "bimodal":
-        return (random() < 0.5 ? 35 : 65) + normalSample(random) * 5;
+        value = (random() < 0.5 ? 35 : 65) + normalSample(random) * 5;
+        break;
       case "with-outlier":
-        return index === count - 1 ? 100 : 50 + normalSample(random) * 8;
+        value = index === count - 1 ? 100 : 50 + normalSample(random) * 8;
+        break;
       case "drift":
-        return 30 + index * 2 + normalSample(random) * 2;
+        value = 30 + index * 2 + normalSample(random) * 2;
+        break;
       default:
-        return 50 + normalSample(random) * 10;
+        value = 50 + normalSample(random) * 10;
+        break;
     }
+    return {
+      value,
+      isOutlier: distribution === "with-outlier" && index === count - 1,
+    };
   });
 }
 
-function resizeValues(values: readonly number[], count: number): number[] {
-  if (values.length === 0 || count <= 0) return [];
-  return Array.from({ length: count }, (_, index) => values[index % values.length]!);
+function resamplePoints(
+  points: readonly SimulationPoint[],
+  count: number,
+  seed: number,
+): SimulationPoint[] {
+  if (points.length === 0 || count <= 0) return [];
+  if (count === points.length) return [...points];
+
+  const random = seededRandom(seed);
+  if (count < points.length) {
+    const candidates = [...points];
+    for (let index = candidates.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(random() * (index + 1));
+      [candidates[index], candidates[other]] = [
+        candidates[other]!,
+        candidates[index]!,
+      ];
+    }
+    return candidates.slice(0, count);
+  }
+
+  return Array.from(
+    { length: count },
+    () => points[Math.floor(random() * points.length)]!,
+  );
 }
 
-function shuffledValues(values: readonly number[], seed: number): number[] {
+function shuffledPoints(
+  points: readonly SimulationPoint[],
+  seed: number,
+): SimulationPoint[] {
   const random = seededRandom(seed);
-  const shuffled = [...values];
+  const shuffled = [...points];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const other = Math.floor(random() * (index + 1));
     [shuffled[index], shuffled[other]] = [shuffled[other]!, shuffled[index]!];
@@ -231,45 +293,80 @@ function shuffledValues(values: readonly number[], seed: number): number[] {
   return shuffled;
 }
 
+export function lessonSimulationResult(
+  lesson: InteractiveLesson,
+  initialValues: readonly number[],
+  state: LessonSimulationState,
+): LessonSimulationResult {
+  let points: SimulationPoint[] = initialValues.map((value) => ({
+    value,
+    isOutlier: false,
+  }));
+  const controls = lesson.simulation.controls;
+
+  for (const control of controls.filter(
+    (item) => item.kind === "distribution",
+  )) {
+    const value = state.controls[control.id];
+    if (typeof value === "string" && value.length > 0) {
+      points = generatedDistribution(
+        value,
+        points.length,
+        controlSeed(lesson, control.id),
+      );
+    }
+  }
+
+  for (const control of controls.filter(
+    (item) => item.kind === "sample-size",
+  )) {
+    const value = state.controls[control.id];
+    if (typeof value === "number") {
+      points = resamplePoints(
+        points,
+        Math.round(value),
+        controlSeed(lesson, control.id),
+      );
+    }
+  }
+
+  for (const control of controls.filter(
+    (item) => item.kind === "remove-point",
+  )) {
+    if (state.controls[control.id] === true) points = points.slice(0, -1);
+  }
+
+  for (const control of controls.filter(
+    (item) => item.kind === "add-outlier",
+  )) {
+    const value = state.controls[control.id];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      points.push({ value, isOutlier: true });
+    }
+  }
+
+  for (const control of controls.filter(
+    (item) => item.kind === "shuffle-time-order",
+  )) {
+    if (state.controls[control.id] === true) {
+      points = shuffledPoints(points, controlSeed(lesson, control.id));
+    }
+  }
+
+  return {
+    values: points.map((point) => point.value),
+    outlierIndexes: new Set(
+      points.flatMap((point, index) => (point.isOutlier ? [index] : [])),
+    ),
+  };
+}
+
 export function lessonSimulationValues(
   lesson: InteractiveLesson,
   initialValues: readonly number[],
   state: LessonSimulationState,
 ): number[] {
-  let values = [...initialValues];
-  lesson.simulation.controls.forEach((control, index) => {
-    const value = state.controls[control.id];
-    switch (control.kind) {
-      case "add-outlier":
-        if (typeof value === "number" && Number.isFinite(value)) {
-          values.push(value);
-        }
-        break;
-      case "remove-point":
-        if (value === true) values = values.slice(0, -1);
-        break;
-      case "sample-size":
-        if (typeof value === "number") {
-          values = resizeValues(values, Math.round(value));
-        }
-        break;
-      case "distribution":
-        if (typeof value === "string" && value.length > 0) {
-          values = generatedDistribution(
-            value,
-            values.length,
-            lesson.simulation.seed + index,
-          );
-        }
-        break;
-      case "shuffle-time-order":
-        if (value === true) {
-          values = shuffledValues(values, lesson.simulation.seed + index);
-        }
-        break;
-    }
-  });
-  return values;
+  return lessonSimulationResult(lesson, initialValues, state).values;
 }
 
 export function usedSimulationControlIds(
