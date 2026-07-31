@@ -367,8 +367,9 @@ export interface ExcelSupport {
 }
 // S1-D3 は `ExcelSupport` を再定義する
 // （`docs/design/s1-d3-excel-workshop-spec.md` 5.1）。
-// 版の列挙 `versions` を機能フラグ `requires` へ置き換え、手順・数式・代替を
-// `ExcelMethod` / `ExcelProcedure` / `ExcelFormula` / `ExcelFallback` へ分ける。
+// 版の列挙 `versions` をやめ、手順・数式・代替を `ExcelMethod` /
+// `ExcelProcedure` / `ExcelFormula` / `ExcelFallback` へ分ける。必要な機能は
+// 項目ではなく方法ごとに `ExcelMethod.requires` として持ち、対応版はそこから導出する。
 
 export interface ReferenceEntry {
   id: ReferenceId;

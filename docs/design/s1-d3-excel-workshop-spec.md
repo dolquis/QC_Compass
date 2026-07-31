@@ -1,6 +1,6 @@
 ---
 title: "Excel 工房データモデル spec（S1-D3） — QC Compass"
-version: "0.1-draft"
+version: "0.2-draft"
 date: "2026-07-31"
 language: "ja-JP"
 status: "living"
@@ -15,7 +15,7 @@ status: "living"
 読者は下流の 3 タスクである。
 S1-I4（Excel 工房 最小、DEV-702）は 5 章から 8 章の型を実装し、3 章の版切替と 6 章の選択規則を評価器として書く。
 S1-I3（教材 4 本、DEV-701）は 4 章の参照方法で教材から Excel 手順へリンクする。
-S1-H2（教材レビュー、DEV-703）は 3.5 と 8.5 の未確認項目を実機で確認する。
+S1-H2（教材レビュー、DEV-703）は 3.6 と 8.5 の未確認項目を実機で確認する。
 
 要件の正典は `docs/project/requirements.md`（7.7、8.1、8.4、9.7、OD-009）、技術構成の正典は `docs/project/technical-spec.md`（6.3 Excel Bridge、7.2、7.5、ADR-006）、データ契約の正典は `docs/design/data-contract.md`（S0-D1、4.2 から 4.5、5.2）である。
 Excel 操作の一次情報は基礎資料 `docs/project/reference/qc-excel-analysis-methods.md`（3 章、4 章、31 章）と Microsoft の公式ドキュメントである。
@@ -37,7 +37,7 @@ S0 は `MethodEntry.excel[]` に「対応バージョンの配列＋手順の文
 5. 可視セルコピー手順の構造（7 章、FR-EXL-010）
 6. COUNT 系の空欄・空文字・文字列数値の差を検証可能な事例として持つ方法（8 章、FR-EXL-007）
 7. Excel 分析ツールの扱い（9 章、FR-EXL-011）
-8. 追加する品質ゲート 5 件と、既存 3 件（ゲート 2、3、8）の再定義・対象追加（10 章）
+8. 追加する品質ゲート 6 件と、既存 3 件（ゲート 2、3、8）の再定義・対象追加（10 章）
 9. 既存 `content/methods/*.md` 4 本へ適用した場合の差分（11 章）
 10. `content-schema`、`analysis-core`、`data-contract.md`、正典文書への差分（12 章）
 
@@ -60,17 +60,17 @@ S0 は `MethodEntry.excel[]` に「対応バージョンの配列＋手順の文
 | D3-01 | 版名で分岐させず、機能フラグ（`ExcelCapabilityId`）で宣言する。版と機能の対応は 1 つの表に集約する | 3.2 |
 | D3-02 | `ExcelRelease` は 2016 / 2019 / 2021 / 2024 / Microsoft 365 の 5 値。永続版を「新しい永続版」の 1 語へ畳まない | 3.3 |
 | D3-03 | 対応表の値は `available` / `unavailable` / `unverified` の三値とし、未確認を「使えない」と断定しない | 3.4 |
-| D3-04 | 版選択は表示だけを切り替え、数値計算へ影響させない。`DefinitionOptions.excelVersion` は広げない | 3.6 |
+| D3-04 | 版選択は表示だけを切り替え、数値計算へ影響させない。`DefinitionOptions.excelVersion` は広げない | 3.7 |
 | D3-05 | Excel 工房の項目を `ExcelGuideEntry` として独立させ、`content/excel/` と `content/toolpak/` に置く | 4.2 |
 | D3-06 | `MethodEntry.excel: ExcelSupport[]` を `excelIds: ExcelGuideId[]` へ置き換える | 4.3 |
 | D3-07 | 手順は文字列配列ではなく `ExcelProcedure` とし、キー操作とリボン経路を構造として持つ | 5.3 |
 | D3-08 | 引数のラベル付けは文字オフセットではなく、数式内の部分文字列との照合で表す | 5.4 |
-| D3-09 | 代替は 1 本の文字列ではなく、「どの機能が無いときの代替か」を持つ配列にする | 6.1 |
-| D3-10 | 版から方法を選ぶ規則を 5 段階で定める。`requires` の宣言順を代替の優先順とする | 6.2 |
+| D3-09 | 代替は 1 本の文字列ではなく `ExcelMethod` の配列にし、必要機能は方法ごとに持たせる。`whenMissing` は表示用にとどめる | 5.1、6.1 |
+| D3-10 | 版から方法を選ぶのは各方法自身の `requires` だけで決める。`available` を `unverified` より優先し、同状態なら宣言順 | 6.2 |
 | D3-11 | 代替が無いことも表示する。無言で空にせず、理由を必須にする | 6.3 |
 | D3-12 | キー操作は表示用文字列ではなく修飾キーとキーの組で持つ | 7.2 |
 | D3-13 | リボン経路は日本語版 Excel のラベルを正とし、英語ラベルを併記できる形にする | 7.3 |
-| D3-14 | 挙動の差は手順ではなく、入力・数式・期待値の 3 点を持つ事例表として持つ | 8.1 |
+| D3-14 | 挙動の差は手順ではなく、入力・呼び出し・期待値の 3 点を持つ事例表として持つ。表示する数式は生成し、原稿に書かせない | 8.1、8.2 |
 | D3-15 | セルの中身を 7 種の判別可能ユニオンで表し、空欄と空文字とスペースを型で区別する | 8.3 |
 | D3-16 | 事例の期待値は出所を必須にする。文献由来と実機確認済みを型で区別する | 8.5 |
 | D3-17 | 事例の評価器は `analysis-core` に置き、対応する関数を列挙した固定実装にする | 8.2 |
@@ -110,13 +110,11 @@ export type ExcelCapabilityId =
 ```
 
 版と機能の対応表は `content-schema` に 1 つだけ置き、原稿からは参照しない。
-対応版の一覧は宣言ではなく、この表からの導出結果として得る。
+対応版の一覧は宣言ではなく、この表からの導出結果として得る（導出関数は 5.1）。
 
-```ts
-export function supportedReleases(
-  requires: readonly ExcelCapabilityId[],
-): { available: ExcelRelease[]; unverified: ExcelRelease[]; unavailable: ExcelRelease[] };
-```
+宣言の単位は項目ではなく**方法**である。
+`FILTER` を使う既定の方法と、オートフィルタで代替する方法は必要機能が違うため、両者が同じ `requires` を共有できない。
+この点は 5.1 と 6.2 で扱う。
 
 `requires` が空配列のときは、対応表を引かずに全版を `available` とする。
 空配列は「制約なし」を表す正当な値であり、記入漏れではない。
@@ -166,31 +164,80 @@ UI は 3 つの状態を別の文言で出す。
 | `unavailable` | この版では使えないため代替を示す（6 章） |
 | `unverified` | この版では未確認。既定の方法を出しつつ、確認できていない旨を併記する |
 
-### 3.5 版と機能の対応（現時点の値）
+### 3.5 対応表の読み取り規約
 
-S1 時点の値を次のとおりとする。
-根拠列に一次情報がある行だけを `available` / `unavailable` とし、それ以外は `unverified` に置く。
+セルの値は、Microsoft の関数リファレンス（support.microsoft.com）の「Applies To」欄と本文から決める。
+ただし **「Applies To」欄をそのまま可否として読まない**。
+同欄は「この記事がどの製品向けに保守されているか」を表しており、機能の可否と一致しない例が両方向に存在する。
+
+- `XLOOKUP` のページは Applies To に Excel 2016 と Excel 2019 を挙げているが、本文に「XLOOKUP is not available in Excel 2016 and Excel 2019」と明記している。掲載されていても使えない。
+- 「Load the Analysis ToolPak in Excel」のページは Applies To に 2016 と 2019 を挙げていないが、分析ツールはそれ以前から存在する。掲載がないことは使えないことを意味しない。
+
+そこで次の規約で読む。
+
+| 一次資料の状態 | セルの値 |
+|---|---|
+| Applies To に当該版があり、本文がその版を否定していない | `available` |
+| 本文がその版で使えないと明記している | `unavailable` |
+| 上記のいずれでもない（掲載がなく、本文の明記もない） | `unverified` |
+
+3 つ目を `unavailable` へ倒さないことが、この規約の要点である。
+掲載漏れと未提供を区別できない以上、区別できていないことをそのまま値にする。
+
+### 3.6 版と機能の対応（現時点の値）
+
+3.5 の規約で読んだ結果を次のとおりとする。
 
 | 機能 | 2016 | 2019 | 2021 | 2024 | 365 |
 |---|---|---|---|---|---|
-| `dynamic-array` | `unavailable` | `unverified` | `unverified` | `unverified` | `available` |
-| `xlookup` | `unverified` | `unverified` | `unverified` | `unverified` | `available` |
-| `let` | `unavailable` | `unverified` | `unverified` | `unverified` | `available` |
-| `lambda` | `unavailable` | `unverified` | `unverified` | `unverified` | `available` |
-| `text-join-ifs` | `unverified` | `unverified` | `unverified` | `unverified` | `available` |
-| `text-array` | `unverified` | `unverified` | `unverified` | `unverified` | `available` |
-| `analysis-toolpak` | `unverified` | `unverified` | `unverified` | `unverified` | `available` |
+| `dynamic-array` | `unavailable` | `unverified` | `available` | `available` | `available` |
+| `xlookup` | `unavailable` | `unavailable` | `available` | `available` | `available` |
+| `let` | `unavailable` | `unverified` | `available` | `available` | `available` |
+| `lambda` | `unavailable` | `unverified` | `unverified` | `available` | `available` |
+| `text-join-ifs` | `unavailable` | `available` | `available` | `available` | `available` |
+| `text-array` | `unverified` | `unverified` | `unverified` | `available` | `available` |
+| `analysis-toolpak` | `unverified` | `unverified` | `available` | `available` | `available` |
 
-根拠は次のとおりである。
+出典は次のとおりである。
+いずれも代表関数 1 つのページを機能グループ全体の根拠として使う。
 
-- 2016 の `dynamic-array`、`let`、`lambda` が `unavailable` であることは基礎資料 3 章による。同章は `FILTER`、`SORT`、`UNIQUE`、`LET`、`LAMBDA` を「原則として使用できません」と書き、代替として使う関数群を列挙している。
-- Microsoft 365 の列は、Office LTSC 2024 の概要が「Microsoft 365 Apps includes all Office LTSC 2024 features and many more that Office LTSC 2024 doesn't include」と述べていることによる。365 は 2024 の上位集合である。
-- 上記以外のセルは、本セッションで一次情報を確認できていない。永続版は機能の追加時期を版ごとに追える資料が要る。とくに 2024 の `lambda` と `text-array` は、365 のチャネルへ提供された時期から推測できても、永続版へ入ったことを示す資料を確認できなかった。推測で `available` を置かない。
+| 機能 | 代表関数・ページ | Applies To | 本文の明記 |
+|---|---|---|---|
+| `dynamic-array` | FILTER 関数 | 365 / 2024 / 2021 | — |
+| `xlookup` | XLOOKUP 関数 | 365 / 2024 / 2021 / 2019 / 2016 | 「XLOOKUP is not available in Excel 2016 and Excel 2019」 |
+| `let` | LET 関数 | 365 / 2024 / 2021 | — |
+| `lambda` | LAMBDA 関数 | 365 / 2024 | — |
+| `text-join-ifs` | TEXTJOIN 関数 | 365 / 2024 / 2021 / 2019 | 「available on Windows or Mac if you have Office 2019, or if you have a Microsoft 365 subscription」 |
+| `text-array` | TEXTSPLIT 関数 | 365 / 2024 | — |
+| `analysis-toolpak` | Load the Analysis ToolPak in Excel | 365 / 2024 / 2021 | — |
 
-`unverified` のセルは S1-H1（DEV-697）の採取項目へ追加する（13.2）。
-このセルの状態は、コードを変えずにデータだけで解消する。
+2016 の `dynamic-array` / `let` / `lambda` を `unavailable` にしたのは、Applies To の欠落ではなく基礎資料 3 章による。
+同章は `FILTER`、`SORT`、`UNIQUE`、`LET`、`LAMBDA` を Excel 2016 では「原則として使用できません」と書き、代替として使う関数群を列挙している。
+`text-join-ifs` の 2016 が `unavailable` なのは、TEXTJOIN ページの本文が下限を 2019 と明記しているためである。
 
-### 3.6 版選択は数値計算へ影響させない（D3-04）
+残る `unverified` は 6 セルで、いずれも「掲載がなく、本文の明記もない」ものである。
+2019 の `dynamic-array` / `let` / `lambda`、2021 の `lambda`、2016 と 2019 の `text-array`、2016 と 2019 の `analysis-toolpak` がこれにあたる。
+これらは S1-H1（DEV-697）の採取項目へ送る（13.2）。
+セルの値はデータであり、埋まってもコードは変わらない。
+
+出典の URL は次のとおりで、S1-I4 が `ExcelGuideEntry.references` へ写す。
+
+- FILTER: `https://support.microsoft.com/office/filter-function-f4f7cb66-82eb-4767-8f7c-4877ad80c759`
+- XLOOKUP: `https://support.microsoft.com/office/xlookup-function-b7fd680e-6d10-43e6-84f9-88eae8bf5929`
+- LET: `https://support.microsoft.com/office/let-function-34842dd8-b92b-4d3f-b325-b8b8f9908999`
+- LAMBDA: `https://support.microsoft.com/office/lambda-function-bd212d27-1cd1-4321-a34a-ccbf254b8b67`
+- TEXTJOIN: `https://support.microsoft.com/office/textjoin-function-357b449a-ec91-49d0-80c3-0e8fc845691c`
+- TEXTSPLIT: `https://support.microsoft.com/office/textsplit-function-b1ca414e-4c21-4ca0-b1b7-bdecace8a6e7`
+- 分析ツール: `https://support.microsoft.com/office/load-the-analysis-toolpak-in-excel-6a63e598-cd6d-42e3-9317-6b40ba1a66b4`
+
+これらは `references[].url` に入る値であり、実行時に取得しない。
+参考資料の URL を本文用モジュールへ残さない規約（`content/README.md`）に従い、専用モジュールへ集約する。
+
+代表関数 1 つでグループ全体を代表させる扱いには、グループ内で提供時期が割れていた場合に取りこぼす危険がある。
+`text-join-ifs` の 6 関数（TEXTJOIN、CONCAT、IFS、SWITCH、MAXIFS、MINIFS）はいずれも 2019 世代とされるが、本書が確認したのは TEXTJOIN の 1 ページだけである。
+グループの分割が要ると分かった時点で、`ExcelCapabilityId` を分ける（14 章）。
+
+### 3.7 版選択は数値計算へ影響させない（D3-04）
 
 `analysis-core` の `ExcelVersion`（`excel-2016` / `microsoft-365`）と、本書の `ExcelRelease` は別の軸である。
 前者は「どの Excel から採った期待値と突き合わせるか」を記録する軸であり、ゴールデンテストの期待値集合と 1 対 1 に対応する（data-contract 8.4）。
@@ -207,40 +254,48 @@ S1 時点の値を次のとおりとする。
 S1-H1 が版差を検出した統計量が出た時点で、その統計量に限って上書きの経路を作る。
 検出されなかった場合は、`ExcelRelease` から `ExcelVersion` への写像そのものが不要になる。
 
-### 3.7 UI に出す選択肢（D3-02 の帰結）
+### 3.8 UI に出す選択肢（D3-02 の帰結）
 
-選択肢に出す版は、次のどちらかを満たすものとする。
+選択肢に出す版を、対応表の列だけで決めない。
+決めるのは次の条件とする。
 
-1. 対応表の当該版の列に `unverified` が 1 つも無い。
-2. コンテンツが実際に分岐へ使っている機能について、当該版の値が確定している。
+> **収録済みの全項目について、その版で表示する方法が `unverified` に触れずに決まる版**を選択肢に出す。
 
-Microsoft 365 は 1 を満たす。
-Excel 2016 は 2 を満たす。
-S1 のコンテンツが分岐へ使う機能は `dynamic-array` / `let` / `lambda` の 3 つで（6 章の代替はこの 3 つに対して書く）、2016 の列ではいずれも `unavailable` が確定している。
+「`unverified` に触れずに決まる」とは、6.2 の選択規則を当該版で走らせたとき、どの項目でも 4 番（未確認を併記して primary を出す）に落ちないことをいう。
+判定はコンテンツから導出し、`supportedReleases` と同じ表を引く。
 
-2 の条件を置いたのは、対応表を完成させないと版切替が 1 つも動かない状態を避けるためである。
-版切替の目的は「その版で使える方法を出す」ことであり、コンテンツが参照しない機能の未確認セルはこの目的に関係しない。
-条件 2 は版ごとの判定であり、コンテンツが新しい機能を使い始めれば、その機能の値が未確定な版は自動的に選択肢から外れる。
+この形にしたのは、選択肢の条件と実際の表示を一致させるためである。
+列に `unverified` が 1 つでもあれば版を出さない形にすると、その機能を誰も使っていなくても版が消える。
+逆に版を無条件に出すと、未確認の primary を「この版で使える」と表示する経路が残る。
+条件を「実際に表示するものが確定しているか」に置けば、どちらも起きない。
 
-S1 時点の選択肢は `excel-2016` と `microsoft-365` の 2 つ、既定は `excel-2016` とする。
-既定を 2016 に置くのは、2016 で動く式は他の版でも動くためである。
+S1 に収録する 6 項目（13.1 の 2）はいずれも `requires` が空である。
+`AVERAGE`、`MEDIAN`、`STDEV.S`、`QUARTILE.INC`、可視セルコピー、COUNT 系はどれも版に依存する機能を使わない。
+したがって S1 時点では 5 版すべてが条件を満たし、選択肢に出る。
+`requires` が空の項目について「この版で使える」と表示することは、対応表を引かずに決まる（3.2）ため、未確認の主張にならない。
+
+FR-EXL-002 の受入条件（2016、新しい永続版、Microsoft 365 の切替）は S1 で満たす。
+
+既定は `excel-2016` とする。
+2016 で動く式は他の版でも動くためである。
 逆向きの既定は、2016 利用者に使えない式を最初に見せる。
 
-2019 / 2021 / 2024 は、対応表の列が埋まった時点で選択肢へ加わる。
-この追加はデータの変更だけで済み、コード変更を伴わない。
-FR-EXL-002 の受入条件（3 分類の切替）はこの時点で満たす。
+コンテンツが `requires` を持つ項目を追加した時点で、条件を満たさない版は自動的に選択肢から外れる。
+たとえば `FILTER` を使う項目を入れると、`dynamic-array` が `unverified` の 2019 が外れる。
+外れた版は、対応表のセルが埋まれば戻る。
+どちらもデータの変更だけで起き、コード変更を伴わない。
 
 版の選択は永続設定に置く（`docs/design/s0-d2-runtime-foundation-spec.md` 10.1 のバケツ 5、IndexedDB の `settings`）。
 URL には載せない。
 
-### 3.8 オーナー承認欄
+### 3.9 オーナー承認欄
 
 本章の決定案は、次の承認をもって OD-009 の消化とする。
 承認前は `docs/project/requirements.md` の OD-009 を未決のまま残す。
 
 | 項目 | 内容 |
 |---|---|
-| 対象 | 3.1 から 3.7 の決定案（D3-01、D3-02、D3-03、D3-04） |
+| 対象 | 3.1 から 3.8 の決定案（D3-01、D3-02、D3-03、D3-04） |
 | 承認者 | オーナー |
 | 承認日 | （未記入） |
 | 判定 | （未記入。承認 / 条件付き承認 / 差し戻し） |
@@ -248,9 +303,9 @@ URL には載せない。
 
 とくに判断を仰ぐ点は次の 3 点である。
 
-1. 永続版を 4 つに分けること。要件 FR-EXL-002 は 3 分類で書かれており、本書はこれを 5 値へ細分している（3.3）。
-2. S1 の選択肢を 2 版に絞ること。3 分類の切替が S1 の完了時点では未達になる（3.7）。
-3. 未確認を `unverified` として利用者に見せること。「未確認」と表示することの是非は、教材としての信頼性の判断を含む（3.4）。
+1. 永続版を 4 つに分けること。要件 FR-EXL-002 は 3 分類で書かれており、本書はこれを 5 値へ細分している（3.3）。切替の受入条件は 5 値でも満たすが、要件の文言より細かい粒度になる。
+2. 未確認を `unverified` として利用者に見せること。「未確認」と表示することの是非は、教材としての信頼性の判断を含む（3.4）。
+3. 機能グループを代表関数 1 つのページで代表させること。グループ内で提供時期が割れていた場合、本書の表は取りこぼす（3.6 末尾）。グループを分けるのは分かった時点でよい、という判断でよいか。
 
 承認された場合、S1-I4 と同じ PR で次を行う。
 
@@ -344,7 +399,7 @@ export interface MethodEntry {
 | 要件 8.1 の項目 | 旧 | 新 |
 |---|---|---|
 | Excel での方法 | `excel[].steps` | `excelIds` が指す `ExcelGuideEntry.support.primary` |
-| 対応 Excel バージョン | `excel[].versions` | `excelIds` が指す `ExcelGuideEntry.support.requires` からの導出（3.2） |
+| 対応 Excel バージョン | `excel[].versions` | `excelIds` が指す `ExcelGuideEntry` の `supportedReleases`（5.1）からの導出 |
 
 要件そのものは変えていない。
 カルテが Excel での方法と対応バージョンを表示する義務は残り、その値の供給元が実体から参照に変わるだけである。
@@ -376,7 +431,6 @@ Excel 工房の項目は実体の Markdown から解決するため、登録で�
 
 ```ts
 export interface ExcelSupport {
-  requires: ExcelCapabilityId[];   // 空配列可。空は「制約なし」
   primary: ExcelMethod;            // 既定の方法
   fallbacks: ExcelFallback[];      // 空配列可。6 章
   noFallbackReason?: string;       // 代替を用意しない理由。6.3
@@ -386,11 +440,34 @@ export interface ExcelSupport {
 export interface ExcelMethod {
   id: string;
   label: string;
+  requires: ExcelCapabilityId[];   // この方法自身が必要とする機能。空配列可
   formula?: ExcelFormula;          // 5.4
   procedures: ExcelProcedure[];    // 5.3。空配列可
   resultCheck: string;             // 結果が正しいことの確かめ方
 }
 ```
+
+`requires` は `ExcelSupport` ではなく `ExcelMethod` が持つ。
+項目全体が 1 つの必要機能を持つのではなく、**方法ごとに必要機能が違う**ためである。
+代替は元の方法より必要機能が少ないから代替たりうるのであって、必要機能を持たないわけではない（6.1）。
+
+項目の対応版は、方法ごとの `requires` から導出する。
+
+```ts
+// 方法 1 つが、ある版で使えるかどうか
+export function methodAvailability(
+  method: ExcelMethod,
+  release: ExcelRelease,
+): ExcelAvailability;   // requires のいずれかが unavailable なら unavailable、
+                        // 1 つでも unverified なら unverified、すべて available なら available
+
+// 項目全体。primary と全 fallback のうち最良の状態を版ごとに集めたもの
+export function supportedReleases(
+  support: ExcelSupport,
+): { available: ExcelRelease[]; unverified: ExcelRelease[]; unavailable: ExcelRelease[] };
+```
+
+`requires` が空配列のときは、対応表を引かずに `available` とする（3.2）。
 
 `primary` と `fallbacks` が同じ `ExcelMethod` を使うのは、代替が「劣った説明」ではなく同格の方法だからである。
 2016 利用者にとって、オートフィルタと可視セルコピーは代替ではなく本手順である。
@@ -488,15 +565,25 @@ S1-I4 は数式コピーを専用の関数として実装し、書き出し側�
 ```ts
 export interface ExcelFallback {
   id: string;
-  whenMissing: ExcelCapabilityId;  // この機能が使えない版向けの代替
-  method: ExcelMethod;
+  method: ExcelMethod;             // 自身の requires を持つ（5.1）
+  whenMissing: ExcelCapabilityId[]; // 表示用。この代替が回避する機能
   differenceNote: string;          // 既定の方法との違い
 }
 ```
 
-`whenMissing` を必須にしたのは、代替が「どの制約を回避するためのものか」を持たないと選べないためである。
-S0 の `fallback?: string` は、2 つ以上の機能を要求する項目で破綻する。
-`FILTER` と `LET` の両方を使う式に対して、動的配列が無い版向けの代替と `LET` が無い版向けの代替は別物である。
+`whenMissing` は**選択には使わない**。
+選択は `method.requires` だけで決まる（6.2）。
+`whenMissing` は「この版では動的配列関数が使えないため、こちらを出しています」と説明するための表示用の情報であり、選択の根拠ではない。
+
+両者を分けたのは、`whenMissing` で選ぶと選んだ方法がその版で動く保証がないためである。
+`FILTER` と `LET` の両方を使う項目で、`dynamic-array` 用として書いた代替が `LET` を使っていることがある。
+`whenMissing` が `dynamic-array` に一致するというだけで選ぶと、`LET` も無い版にその代替を出してしまう。
+選択を `method.requires` に寄せれば、選んだ方法は定義上その版で動く。
+
+`whenMissing` が表示用でも正しさの検査は要る。
+`whenMissing` の各要素は、`primary.requires` に含まれ、かつ `method.requires` に含まれない機能でなければならない。
+この 2 条件は、その代替が実際にその機能への依存を外していることを意味する。
+ゲートで検査する（10 章の `CONTENT-EXCEL-002`）。
 
 `differenceNote` を必須にしたのは、代替がたいてい等価でないためである。
 オートフィルタと可視セルコピーは `FILTER` と違って結果が自動更新されない。
@@ -504,36 +591,42 @@ S0 の `fallback?: string` は、2 つ以上の機能を要求する項目で破
 
 ### 6.2 版から方法を選ぶ規則（D3-10）
 
-利用者が選んだ版を R とする。
+利用者が選んだ版を R とし、候補を次の順に並べる。
 
 ```
-missing  = requires のうち、R での状態が "unavailable" のもの（requires の宣言順）
-unknown  = requires のうち、R での状態が "unverified" のもの（requires の宣言順）
+candidates = [primary, ...fallbacks.map(f => f.method)]   // fallbacks の宣言順
 ```
 
-1. `missing` と `unknown` がどちらも空 → `primary` を出す。
-2. `missing` が空でない → `whenMissing` が `missing[0]` に一致する `fallbacks` の先頭要素を出す。`differenceNote` を併記する。
-3. 2 で該当する要素が無い → 「この版で使える方法は未収録」と `noFallbackReason` を出す（6.3）。
-4. `missing` が空で `unknown` が空でない → `primary` を出し、「この版では未確認」を併記する。代替がある場合は同じ画面から開けるようにするが、既定では開かない。
-5. いずれの場合も、その版で何が起きているか（どの機能が無い、または未確認か）を機能の名前で示す。
+各候補について `methodAvailability(method, R)`（5.1）を求め、次の順に選ぶ。
 
-`requires` の宣言順を優先順として使う。
-複数の機能が同時に欠けている版では、どの代替を先に見せるかを決める必要があり、原稿の並び順以外に根拠のある順序がない。
+1. `available` の候補があれば、その先頭を出す。primary 以外を選んだ場合は、その `whenMissing` と `differenceNote` を併記する。
+2. `available` が無く `unverified` の候補があれば、その先頭を出し、「この版では未確認」を併記する。どの機能が未確認かを機能の名前で示す。
+3. すべての候補が `unavailable` なら、方法を出さずに `noFallbackReason` を出す（6.3）。
+4. いずれの場合も、その版で何が起きているか（どの機能が無い、または未確認か）を機能の名前で示す。
+
+`available` を `unverified` より優先するのは、確認済みの方法があるならそれを出すべきだからである。
+宣言順を二次の優先順として使うのは、同じ状態の候補が複数あるときに、どれを先に見せるかを決める根拠が原稿の並び順以外にないためである。
 順序に意味があることは原稿を書く側にも伝わる必要があるため、`content/README.md` の執筆ルールへ 1 行加える（12.5）。
 
-5 は要件 8.3 の「断定語を慎重に使う」に対応する。
+規則 2 と 4 は要件 8.3 の「断定語を慎重に使う」に対応する。
 「使えません」だけを出すと、利用者は自分の Excel の設定を疑う。
 「動的配列関数を持たない版のため」まで書けば、何を調べればよいかが分かる。
 
+この規則には、`whenMissing` で選んでいたときの不整合が構造的に起きない。
+選ばれた方法は `methodAvailability` が `available` または `unverified` を返したものであり、`unavailable` の機能を要求する方法が選ばれる経路がない。
+
 ### 6.3 代替が無いことも表示する（D3-11）
 
-`fallbacks` が空、または該当する `whenMissing` が無い場合、画面は空にならない。
-`noFallbackReason` を必須にし、次のどちらかを書かせる。
+6.2 の規則 3（すべての候補が `unavailable`）に落ちる版があっても、画面は空にならない。
+`noFallbackReason` に次のどちらかを書かせる。
 
 - 代替そのものが存在しない（例: その版に同等の機能がない）
 - 代替は存在するが本プロジェクトの収録範囲外である（例: マクロを使う方法。要件 16 章の対象外事項）
 
-`requires` が空でない項目に `fallbacks` も `noFallbackReason` も無い状態は、ゲートで落とす（10 章の `CONTENT-EXCEL-002`）。
+必須になる条件は「`fallbacks` が空かどうか」ではなく、**規則 3 に落ちる版が実在するかどうか**とする。
+`fallbacks` があっても、その代替自身の `requires` のせいでどの候補も使えない版が残ることがあるためである（6.1）。
+検査は版を全走査して行う（10 章の `CONTENT-EXCEL-002`）。
+
 FR-EXL-003 は「対応しない関数には代替方法を表示する」を Must の受入条件にしており、代替の欠落を原稿の書き忘れとして放置できない。
 
 ---
@@ -596,7 +689,7 @@ S1-I4 が書く原稿の骨格を示す。
 | `id` | `excel:visible-cells-copy` |
 | `kind` | `operation` |
 | `purposes` | 「フィルタ後の表示行だけを別シートへ移したい」ほか。基礎資料 4.4 の 5 例 |
-| `support.requires` | `[]`（全版で使える） |
+| `support.primary.requires` | `[]`（版に依存する機能を使わない） |
 | `support.primary.procedures[0]` | `route: "shortcut"`。基礎資料 4.2 の 5 手順。`Alt + ;` → `Ctrl + C` → `Ctrl + V` |
 | `support.primary.procedures[1]` | `route: "ribbon"`。基礎資料 4.3 の 6 手順 |
 | `support.primary.resultCheck` | 貼り付け後の行数がフィルタ後の件数と一致すること |
@@ -615,15 +708,16 @@ COUNT 系の空欄と空文字の差は、手順でも注意書きでもない�
 「この入力にこの数式を当てるとこの値になる」という、確かめられる事実である。
 
 散文の `caveats` に書くと、正しさを検査できない。
-入力・数式・期待値の 3 点を持たせれば、同じ 3 点をゴールデンテストの入力にできる。
+入力・呼び出し・期待値の 3 点を持たせれば、同じ 3 点をゴールデンテストの入力にできる。
+表示する数式はこの 3 点から生成する（8.2）ため、原稿には持たせない。
 
 ```ts
 export interface ExcelBehaviorCase {
   id: string;
   label: string;
-  formula: string;                 // 表示用。"=COUNT(A1:A7)"
   call: ExcelBehaviorCall;         // 評価する対象。8.2
-  range: ExcelCellValue[];         // A1 から順の中身。8.3
+  anchor: string;                  // range の先頭セル。"A1"
+  range: ExcelCellValue[];         // anchor から下方向の中身。8.3
   expected: ExcelBehaviorResult;
   reading: string;                 // 読み違えやすい点
   evidence: ExcelEvidence;         // 8.5
@@ -650,8 +744,26 @@ S1 が評価する関数を次の 7 つに固定する。
 `COUNT` / `COUNTA` / `COUNTBLANK` / `COUNTIF` / `SUM` / `AVERAGE` / `ISBLANK`
 
 数式は構文解析しない。
-`ExcelBehaviorCase` は関数名と引数を `call` として構造で持ち、`formula` は表示用の文字列に留める。
-表示する文字列と評価する対象が二重になるが、原稿が書いた式と評価器が実行する内容が食い違わないことは、`expected` をゴールデンテストに置くことで担保する（8.6）。
+`ExcelBehaviorCase` は関数名と引数を `call` として構造で持つ。
+
+**表示する数式の文字列は原稿に書かせない。** `call` と `anchor` と `range.length` から生成する。
+
+```ts
+export function formatBehaviorFormula(c: ExcelBehaviorCase): string;
+// { fn: "COUNT" }, anchor "A1", range 7 件      → "=COUNT(A1:A7)"
+// { fn: "COUNTIF", criteria: ">=10" }           → "=COUNTIF(A1:A7,\">=10\")"
+// { fn: "ISBLANK", index: 5 }                   → "=ISBLANK(A6)"
+// { fn: "sum-of-cases", caseIds: ["a","b"] }    → 参照先 2 件の生成結果を "+" で連結
+```
+
+表示式を持たせない理由は、二重表現が食い違うと教材が壊れるためである。
+表示を `=COUNT(A1:A7)`、`call.fn` を `COUNTA`、`expected` を 6 と書いた原稿は、評価器のゴールデンテストを通る。
+`expected` は `call` に対する期待値であって、表示式に対する期待値ではないからである。
+それでも画面には「式は `COUNT`、結果は 6」という誤りが出る。
+ゲートで両者の一致を検査する案もあるが、検査できるのは結局「生成した文字列と一致するか」であり、それなら生成した文字列をそのまま使えばよい。
+
+生成した文字列は表示にもコピーにも使う。
+原稿が書くのは `call`、`anchor`、`range`、`expected` の 4 つだけになる。
 
 ```ts
 export type ExcelBehaviorCall =
@@ -709,7 +821,7 @@ export type ExcelCellValue =
 | A6 | `{ kind: "empty-string-formula" }` |
 | A7 | `{ kind: "space", value: " " }` |
 
-| # | 数式 | 期待値 | 読み違えやすい点 |
+| # | 生成される数式 | 期待値 | 読み違えやすい点 |
 |---|---|---:|---|
 | 1 | `=COUNT(A1:A7)` | 2 | 範囲参照では、文字列として入った数値は数えない |
 | 2 | `=COUNTA(A1:A7)` | 6 | `=""` の結果もスペースも「値」として数える |
@@ -760,7 +872,8 @@ S1-H1 の採取項目へ追加し（13.2）、採取が済んだ時点で `statu
 ### 8.6 ゴールデンテストとの関係
 
 `behaviors` の各事例は、`tests/golden/` の期待値ケースとして置く。
-`call` と `range` が入力、`expected` が期待値になる。
+`call` と `anchor` と `range` が入力、`expected` が期待値になる。
+表示式は入力から生成されるため、ゴールデンテストの対象は評価器の返り値だけでよい（8.2）。
 
 `status` が `documented` の事例は、公開ドキュメントの記述からの導出であり、実機との一致は保証しない。
 S0-D3 の期待値 JSON は出所と許容誤差の記録を必須にしている（`AGENTS.md` §4.3）。
@@ -785,7 +898,7 @@ S0-D3 の期待値 JSON は出所と許容誤差の記録を必須にしてい�
 
 原稿は S4 で書く。
 S1 の範囲は、この項目が置ける構造になっていることの確認までである。
-`analysis-toolpak` の対応表の行が全版 `unverified` である（3.5）ため、原稿を書く前に版ごとの有無を確認する必要がある。
+`analysis-toolpak` の行は 2016 と 2019 が `unverified` である（3.6）ため、その 2 版向けの原稿を書く前に有無を確認する必要がある。
 
 ---
 
@@ -795,11 +908,12 @@ S1 の範囲は、この項目が置ける構造になっていることの確�
 
 | ゲート | 対象 | 合格条件 | severity | コード |
 |---|---|---|---|---|
-| Excel 対応バージョン未指定（ゲート 3 の再定義） | `ExcelGuideEntry` | `support.requires` キーが存在し、`supportedReleases` の `available` と `unverified` の和が空でない。`primary` に `formula` と `procedures` の少なくとも一方がある | error | `CONTENT-EXCEL-001` |
-| 代替の欠落 | `support` | `requires` が空でないとき、そこに挙がる各機能について `whenMissing` が一致する `fallbacks` を持つか、`noFallbackReason` が空でない | error | `CONTENT-EXCEL-002` |
+| Excel 対応バージョン未指定（ゲート 3 の再定義） | `ExcelGuideEntry` | `primary` と全 `fallbacks[].method` が `requires` キーを持ち、`supportedReleases` の `available` と `unverified` の和が空でない。各方法に `formula` と `procedures` の少なくとも一方がある | error | `CONTENT-EXCEL-001` |
+| 代替の欠落と `whenMissing` の不整合 | `support` | (a) 6.2 の規則 3 に落ちる `ExcelRelease` が 1 つでもあるなら `noFallbackReason` が空でない。(b) 各 `fallbacks[].whenMissing` の全要素が `primary.requires` に含まれ、かつ当該 `method.requires` に含まれない | error | `CONTENT-EXCEL-002` |
 | 引数ラベルの不一致 | `formula.arguments[]` | 各 `match` が `formula.text` に `occurrence` 回以上出現し、同じ `id` が重複しない | error | `CONTENT-EXCEL-003` |
 | 操作手順の経路欠落 | `kind: "operation"` | `route` が `shortcut` の手順と `ribbon` の手順を 1 件以上ずつ持つ。`ExcelUiPath` に `englishLabels` があるとき `labels` と長さが等しい | error | `CONTENT-EXCEL-004` |
 | 挙動事例の出所欠落 | `behaviors[]` | `sourceRefIds` が 1 件以上あり、全要素が `references` の `id` 集合に含まれる。`status` が `verified` のとき `verifiedOn` が 1 件以上。`sum-of-cases` の `caseIds` が同じ項目内で解決し、循環しない | error | `CONTENT-EXCEL-005` |
+| 事例の範囲指定の不整合 | `behaviors[]` | `anchor` が A1 形式であり、`call` が `ISBLANK` のとき `index` が `range` の範囲内である | error | `CONTENT-EXCEL-007` |
 | 種別と置き場の不一致 | `ExcelGuideEntry` | `kind` が `toolpak` なら ID 接頭辞が `toolpak:` かつ `toolpakPath` を持ち、それ以外なら接頭辞が `excel:` | error | `CONTENT-EXCEL-006` |
 
 ゲートの通し番号は data-contract 5.2 の 13 件に対して振られており、S1-D2 と S1-D4 の追加分も含めて再採番していない。
@@ -816,11 +930,11 @@ S1 の範囲は、この項目が置ける構造になっていることの確�
 
 ### 10.2 severity をすべて error にした理由
 
-追加 5 件はいずれも error である。
+追加 6 件はいずれも error である。
 `CONTENT-TERM-002` や `CONTENT-HUMOR-003` のような「表現上の目安」ではなく、いずれも欠けると画面が成立しない項目のためである。
 代替が無ければ 2016 利用者の画面が空になり、引数の照合が外れれば色分けが消え、出所が無ければ挙動の主張を確かめられない。
 
-例外登録（`content/gate-exceptions.yml`）は error を降格できないため、5 件はいずれも例外登録の対象外である。
+例外登録（`content/gate-exceptions.yml`）は error を降格できないため、6 件はいずれも例外登録の対象外である。
 
 ---
 
@@ -842,7 +956,7 @@ S1 の範囲は、この項目が置ける構造になっていることの確�
 
 | 旧フィールド | 新フィールド |
 |---|---|
-| `versions: ["excel-2016", "microsoft-365"]` | `support.requires: []`（両版で使えるため制約なし） |
+| `versions: ["excel-2016", "microsoft-365"]` | `support.primary.requires: []`（版に依存する機能を使わないため制約なし） |
 | `formula: "=AVERAGE(A2:A8)"` | `support.primary.formula.text` |
 | `steps: ["数値範囲を指定します。"]` | `support.primary.procedures`（`AVERAGE` は式だけで済むため空配列にし、手順は本文へ） |
 | `caveats: ["空白と文字列の扱いを確認します。"]` | `caveats` |
@@ -862,12 +976,12 @@ S1 の `excel:average` は `behaviors: []` とし、`caveats` の文言を残す
 
 1 つの PR で行う。順序は次のとおり。
 
-1. `content-schema` に `ExcelGuideEntry` と補助型、`EXCEL_CAPABILITY_MATRIX`、`supportedReleases` を追加する。
+1. `content-schema` に `ExcelGuideEntry` と補助型、`EXCEL_CAPABILITY_MATRIX`、`methodAvailability`、`supportedReleases`、`formatBehaviorFormula` を追加する。
 2. `MethodEntry` に `excelIds` を追加し、`excel` を残したまま両方を許す状態にはしない。同じ PR で切り替える。
 3. `content/excel/` に 4 本を新設する。
 4. `content/methods/*.md` 4 本を `excelIds` へ書き換える。
 5. `validate-content.mjs` の読み込み対象へ `content/excel/` と `content/toolpak/` を加える。
-6. ゲート 5 件を追加し、既存 3 件（ゲート 2、3、8）を調整する。
+6. ゲート 6 件を追加し、既存 3 件（ゲート 2、3、8）を調整する。
 
 2 で移行期間を作らない理由は、`excel` と `excelIds` が両方あると、どちらが正かを検査できないためである。
 コンテンツは 4 本しかなく、同時に切り替える負担が小さい。
@@ -902,20 +1016,20 @@ S1-D1 が `"1"` へ上げる変更（`docs/design/s1-d1-descriptive-api-spec.md`
 
 | 対象 | 差分 |
 |---|---|
-| `excelVersionSchema` | 名前と値を保つ。`DefinitionOptions` 専用であることをコメントで明記する（3.6） |
-| 追加 | `excelReleaseSchema`、`excelCapabilityIdSchema`、`excelAvailabilitySchema`、`EXCEL_CAPABILITY_MATRIX`、`supportedReleases` |
-| 追加 | `excelGuideEntrySchema` とその補助型（`ExcelSupport`、`ExcelMethod`、`ExcelProcedure`、`ExcelStep`、`ExcelKeyStroke`、`ExcelUiPath`、`ExcelFormula`、`ExcelArgumentLabel`、`ExcelFallback`、`ExcelBehaviorCase`、`ExcelCellValue`、`ExcelEvidence`） |
+| `excelVersionSchema` | 名前と値を保つ。`DefinitionOptions` 専用であることをコメントで明記する（3.7） |
+| 追加 | `excelReleaseSchema`、`excelCapabilityIdSchema`、`excelAvailabilitySchema`、`EXCEL_CAPABILITY_MATRIX`、`methodAvailability`、`supportedReleases` |
+| 追加 | `excelGuideEntrySchema` とその補助型（`ExcelSupport`、`ExcelMethod`、`ExcelProcedure`、`ExcelStep`、`ExcelKeyStroke`、`ExcelUiPath`、`ExcelFormula`、`ExcelArgumentLabel`、`ExcelFallback`、`ExcelBehaviorCase`、`ExcelCellValue`、`ExcelEvidence`）と `methodAvailability` / `formatBehaviorFormula` |
 | 変更 | `excelSupportSchema` を 5.1 の形へ差し替える |
 | 変更 | `methodEntrySchema` の `excel` を `excelIds` へ |
 | 変更 | `contentEntrySchema` の union へ `excelGuideEntrySchema` を追加 |
-| 追加 | `qualityCodeSeverity` へ `CONTENT-EXCEL-002` から `CONTENT-EXCEL-006` の 5 件（すべて error） |
+| 追加 | `qualityCodeSeverity` へ `CONTENT-EXCEL-002` から `CONTENT-EXCEL-007` の 6 件（すべて error） |
 
 ### 12.2 `analysis-core` への差分
 
 | 対象 | 差分 |
 |---|---|
 | 追加 | `excel-semantics` モジュール。8.2 の 7 関数の評価器 |
-| 保つ | `ExcelVersion` と `DefinitionOptions`。本書は触らない（3.6） |
+| 保つ | `ExcelVersion` と `DefinitionOptions`。本書は触らない（3.7） |
 
 `content-schema` から `analysis-core` への参照方向は変わらない。
 `EXCEL_CAPABILITY_MATRIX` は `content-schema` に置く。
@@ -937,9 +1051,9 @@ S1-D1 が `"1"` へ上げる変更（`docs/design/s1-d1-descriptive-api-spec.md`
 |---|---|
 | `requirements.md` | 17 章の OD-009 の行を「S1-D3 が決定案を作成済み（本書 3 章）。オーナー承認をもって消化する」へ。要件本文は変えない |
 | `technical-spec.md` | 6.3 Excel Bridge と 7.5 に本書への参照を追記する。技術判断そのものの変更はない |
-| `task-breakdown.md` | 15 章の成果物一覧へ S1-D3 の行を追加し、16 章の OD-009 の行へ本書 3 章と承認欄 3.8 への参照を書く |
+| `task-breakdown.md` | 15 章の成果物一覧へ S1-D3 の行を追加し、16 章の OD-009 の行へ本書 3 章と承認欄 3.9 への参照を書く |
 
-要件 FR-EXL-002 の受入条件（3 分類の切替）を S1 で満たさない点は、要件の変更ではなく達成時期の問題として扱う（3.7、14 章）。
+要件 FR-EXL-002 の受入条件（3 分類の切替）は S1 で満たす（3.8）。
 要件表そのものは書き換えない。
 
 ### 12.5 `content/README.md` への差分
@@ -947,8 +1061,8 @@ S1-D1 が `"1"` へ上げる変更（`docs/design/s1-d1-descriptive-api-spec.md`
 `excel/` と `toolpak/` の行の説明を、実体を置く場所であることが分かる文へ改める。
 執筆ルールへ次の 2 行を加える。
 
-- Excel 工房の項目は版を列挙せず、必要な機能（`support.requires`）で宣言する。
-- `support.requires` の並び順は代替を選ぶ優先順になる（6.2）。
+- Excel 工房の項目は版を列挙せず、方法ごとに必要な機能（`ExcelMethod.requires`）を宣言する。代替にも必要機能を書く。
+- `fallbacks` の並び順は、同じ状態の候補が複数あるときの表示順になる（6.2）。
 
 ---
 
@@ -956,16 +1070,16 @@ S1-D1 が `"1"` へ上げる変更（`docs/design/s1-d1-descriptive-api-spec.md`
 
 ### 13.1 S1-I4（Excel 工房 最小、DEV-702）
 
-1. `content-schema` が 12.1 の型と 10.1 のゲート（追加 5 件、既存 3 件の調整）を持ち、`pnpm validate:content` が通る。
+1. `content-schema` が 12.1 の型と 10.1 のゲート（追加 6 件、既存 3 件の調整）を持ち、`pnpm validate:content` が通る。
 2. `content/excel/` に 6 本（既存 4 本の切り出し＋`excel:visible-cells-copy`＋`excel:count-family`）が置かれ、`content/methods/*.md` 4 本が `excelIds` へ移行している。
-3. 版切替（`excel-2016` / `microsoft-365`）が動き、6.2 の 5 段階の規則どおりに表示が変わる。`unverified` の版を選んだ場合の文言は 3.4 の表に従う。
-4. 版の選択が IndexedDB の `settings` に残り、再読み込み後も保たれる（3.7）。
+3. 版切替が 3.8 の条件で決まる版の集合に対して動き、6.2 の 4 段階の規則どおりに表示が変わる。`unverified` に落ちた場合の文言は 3.4 の表に従う。
+4. 版の選択が IndexedDB の `settings` に残り、再読み込み後も保たれる（3.8）。
 5. 可視セルコピーの項目が、ショートカットとリボンの 2 経路を表示する（FR-EXL-010）。
 6. COUNT 系の事例表が 8.4 の 5 事例（1、2、3、4、6）を表示し、セル値の変更で結果が更新される（FR-EXL-006、FR-EXL-007）。
 7. `analysis-core` の `excel-semantics` が 8.2 の 7 関数と `sum-of-cases` を実装し、8.4 の期待値がゴールデンテストで通る（`pnpm test:numerical`）。
 8. 数式コピーが動き（FR-EXL-005）、その実装が CSV / TSV 書き出しのサニタイズと関数を共用していない（5.5）。
 9. 引数のラベル表示が色とラベルの両方を出す（FR-EXL-004、5.4）。
-10. `apps/web` が数式を構文解析しない。評価対象は `ExcelBehaviorCall` の列挙に限る（8.2）。
+10. `apps/web` が数式を構文解析しない。評価対象は `ExcelBehaviorCall` の列挙に限り、表示する数式は `formatBehaviorFormula` の生成結果に限る（8.2）。
 
 ### 13.2 S1-H1（DEV-697）と S1-H2（DEV-703）へ渡す項目
 
@@ -973,7 +1087,7 @@ S1-H1 の Excel 実機採取（`docs/design/s1-d1-descriptive-api-spec.md` 11.2 
 
 | # | 採取するもの | 用途 |
 |---|---|---|
-| 9 | 3.5 の対応表のうち `unverified` のセル。とくに 2019 / 2021 / 2024 の `dynamic-array`、`let`、`lambda` | 3.7 の選択肢を 5 版へ広げる |
+| 9 | 3.6 の対応表に残る `unverified` の 6 セル。2019 の `dynamic-array` / `let` / `lambda`、2021 の `lambda`、2016 と 2019 の `text-array` と `analysis-toolpak` | 版に依存する項目を収録したときに 3.8 の選択肢が狭まらないようにする |
 | 10 | `=ISBLANK(A6)` の返り値（A6 は `=""` を返す数式） | 8.4 の事例 5 |
 | 11 | `=AVERAGE(A1:A7)` の値と、分母に何件が入っているか | 8.4 の事例 7 |
 | 12 | 8.4 の事例 1 から 4、6 の実機での値 | `ExcelEvidence.status` を `documented` から `verified` へ上げる |
@@ -994,20 +1108,20 @@ S1-H2 のレビュー（HG-2）では、トーン方針書 16 章のチェック
 
 | 項目 | 扱い |
 |---|---|
-| 3.5 の対応表の `unverified` セル | S1-H1 の採取項目 9（13.2）。埋まるまで 2019 / 2021 / 2024 を選択肢に出さない（3.7） |
-| FR-EXL-002 の 3 分類の切替 | S1 では 2 版のみ（3.7）。要件は変えず、達成時期を S1-H1 の後へ送る。オーナー承認欄 3.8 の判断事項 2 |
+| 3.6 の対応表に残る `unverified` の 6 セル | S1-H1 の採取項目 9（13.2）。S1 のコンテンツは `requires` が空のため選択肢には影響しないが、版に依存する項目を入れる前に埋める必要がある（3.8） |
+| 機能グループの粒度 | 代表関数 1 つのページでグループ全体を代表させている（3.6 末尾）。グループ内で提供時期が割れると取りこぼす。分割が要ると分かった時点で `ExcelCapabilityId` を分ける。オーナー承認欄 3.9 の判断事項 3 |
 | 数式パーサの導入 | S1 は入れない（8.2）。診断教材（FR-EXL-009）が絶対参照や範囲不一致を扱う段階で再検討する |
 | `toolpakPath` を `ExcelUiPath` へ寄せるか | S4-D1。要件 9.7 の対応表を作る時点で判断する（9.1） |
 | 引数の色トークンの実際の色 | S6-D1。本書はトークン名までを決める（5.4） |
 | `ExcelGuideEntry` の本文 Markdown の見出し規約 | S1-I4 の原稿執筆時。教材（S1-D2 4 章）ほどブロックが定まっていないため、本書では固定しない |
-| Excel 2016 の `xlookup` / `text-join-ifs` の状態 | 3.5 では `unverified`。MVP は分岐に使わないため急がない |
+| 機能グループを跨ぐ関数 | `SORT` と `SORTBY`、`CONCAT` と `TEXTJOIN` のように、同じグループに入れた関数の提供時期が割れていないかの確認。S1-H1 の採取と同時に行う |
 
 人間ゲート（`docs/HUMAN_GATES.md`）との関係は次のとおりである。
 
-- OD-009 の決定は AI が決定案を作り、オーナーが承認する運用に従う（`docs/design/task-breakdown.md` 16 章、2026年7月26日に OD-008 で承認された運用）。承認欄は 3.8 に置いた。
-- 本書は Excel の機能の有無について、一次情報で確認できたものだけを `available` / `unavailable` とし、それ以外を `unverified` に置いた（3.5）。確認できていない事実を断定していない。
+- OD-009 の決定は AI が決定案を作り、オーナーが承認する運用に従う（`docs/design/task-breakdown.md` 16 章、2026年7月26日に OD-008 で承認された運用）。承認欄は 3.9 に置いた。
+- 本書は Excel の機能の有無を Microsoft の関数リファレンスから読み取る規約を先に定め（3.5）、その規約で決まらないセルを `unverified` に置いた（3.6）。「Applies To」欄をそのまま可否として読まないことを規約に含めている。
 - 8.4 の事例の期待値のうち、出所を示せないもの（事例 5、7）は原稿へ載せない（8.5）。統計的・事実的な主張の確定は HG-2 の対象である。
-- 要件とスコープを変更していない。FR-EXL-002 の 3 分類は要件のまま残し、S1 での未達を 14 章と 3.8 に明記して判断を仰ぐ形にした。
+- 要件とスコープを変更していない。FR-EXL-002 の 3 分類は要件のまま残し、5 値へ細分したことを 3.9 の判断事項 1 として判断に回している。
 - Codex への assign / delegate / mention は行っていない（HG-7、`docs/linear-conventions.md` §2.1）。S1-I4 は `agent:codex-impl` の候補ラベルを持つが、実行許可は人間が出す。
 
 ## 15. 改訂履歴
@@ -1015,3 +1129,4 @@ S1-H2 のレビュー（HG-2）では、トーン方針書 16 章のチェック
 | 版 | 日付 | 主な変更 |
 |---|---|---|
 | 0.1-draft | 2026年7月31日 | 初版。機能フラグによる版分岐と三値の対応表（OD-009 の決定案と承認欄）、`ExcelGuideEntry` の新設、`ExcelSupport` の再定義、バージョン別代替の選択規則、可視セルコピーの手順構造、COUNT 系の挙動事例と評価器の置き場、品質ゲート 5 件の追加と既存 3 件の調整、既存 4 本への適用差分、`content-schema` / `analysis-core` / 正典文書への差分を確定 |
+| 0.2-draft | 2026年7月31日 | PR #31 のレビュー指摘 4 件を反映。版と機能の対応表を Microsoft の関数リファレンスから読み直し、「Applies To」欄を可否として読まない規約を 3.5 に新設して 3.6 の 35 セルを出典付きで確定（LTSC 2024 の集合関係だけで 365 列を `available` にしていた根拠不足を解消）。選択肢の条件を「収録済み項目の表示が `unverified` に触れずに決まる版」へ改め、S1 で 5 版すべてを出せるようにした（3.8）。`requires` を `ExcelSupport` から `ExcelMethod` へ移し、代替の選択を `whenMissing` ではなく方法自身の `requires` で決める形へ変更（5.1、6.1、6.2）。挙動事例の表示式を原稿から外し `formatBehaviorFormula` で生成する形にして、`formula` と `call` が食い違う経路を塞いだ（8.1、8.2）。品質ゲートへ `CONTENT-EXCEL-007` を追加 |
