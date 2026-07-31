@@ -217,6 +217,10 @@ export interface MethodEntry {
   accessibilitySummary?: string;
   contentVersion: string;
 }
+// S1-D3 は `excel: ExcelSupport[]` を `excelIds: ExcelGuideId[]` へ置き換える
+// （`docs/design/s1-d3-excel-workshop-spec.md` 4.3）。
+// Excel 工房の項目は独立したコンテンツ種別 `ExcelGuideEntry` になり、
+// `content/excel/` と `content/toolpak/` に実体を置く。
 ```
 
 ### 4.3 要件 8.1 の必須項目との対応
@@ -247,6 +251,10 @@ export interface MethodEntry {
 
 `aliases` は 0 件を許す。
 別名が存在しない指標があるためであり、検索の入口は `searchTerms` が担う。
+
+S1-D3（`docs/design/s1-d3-excel-workshop-spec.md` 4.3）は「Excel での方法」と「対応 Excel バージョン」の 2 行を差し替える。
+供給元は `excelIds` が指す `ExcelGuideEntry` の `support.primary` と、`support.requires` から導出した対応版になる。
+要件 8.1 の必須項目そのものは変わらない。
 
 ### 4.4 `InteractiveLesson`
 
@@ -357,6 +365,10 @@ export interface ExcelSupport {
   fallback?: string;       // 動的配列関数が使えない場合の代替
   caveats: string[];       // 読み違えやすい項目
 }
+// S1-D3 は `ExcelSupport` を再定義する
+// （`docs/design/s1-d3-excel-workshop-spec.md` 5.1）。
+// 版の列挙 `versions` を機能フラグ `requires` へ置き換え、手順・数式・代替を
+// `ExcelMethod` / `ExcelProcedure` / `ExcelFormula` / `ExcelFallback` へ分ける。
 
 export interface ReferenceEntry {
   id: ReferenceId;
@@ -615,6 +627,11 @@ severity の 3 段階は次の意味を持つ。
 S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 9.1）は教材テンプレートの検査として 6 件を追加する。
 `CONTENT-LESSON-001`（本文の見出し構成）、`CONTENT-LESSON-002`（観察文の 3 要素が空白のみでない）、`CONTENT-REF-002`（教材内部の `metric` と `controlId` の解決）、`CONTENT-DUP-002`（教材内の識別子の一意性）、`CONTENT-HUMOR-004`（要素のネタ濃度）、`CONTENT-PIT-001`（参照カルテの `risks`）である。
 ゲート 2 が扱うのはコンテンツ間の ID 参照までであり、教材内部の識別子の解決と一意性は `CONTENT-REF-002` と `CONTENT-DUP-002` が担う。
+
+S1-D3（`docs/design/s1-d3-excel-workshop-spec.md` 10.1）はゲート 3 を再定義し、Excel 工房の検査として 5 件を追加する。
+再定義後のゲート 3 は、版の列挙ではなく機能フラグ `support.requires` の存在と、そこから導出した対応版が空でないことを見る。
+追加分は `CONTENT-EXCEL-002`（バージョン別代替の欠落）、`CONTENT-EXCEL-003`（引数ラベルと数式の不一致）、`CONTENT-EXCEL-004`（操作手順の経路欠落）、`CONTENT-EXCEL-005`（挙動事例の出所欠落）、`CONTENT-EXCEL-006`（種別と置き場の不一致）であり、いずれも error である。
+あわせてゲート 2 の解決対象へ `MethodEntry.excelIds` を、ゲート 8 の対象へ `ExcelGuideEntry` を加える。
 
 S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 9 章）は図の宣言の検査として 2 件を追加する。
 `CONTENT-CHART-001`（`charts[]` の `title`、`valueAxisLabel`、`readingHint`、オーバーレイの `label` が空白のみでない）と、`CONTENT-CHART-002`（ひげの倍率が有限かつ正である。同 spec 6.2.1）である。
@@ -1246,6 +1263,7 @@ S0-D3 は完了し、成果物は `docs/design/s0-d3-golden-test-spec.md` と
 |---|---|
 | 警告文の置き場所 | v0 はコード側のレジストリに置く（6.3）。`content/` へ移すかどうかは、警告の本数が増える S1 で判断する |
 | 表示桁と丸め規則（OD-008） | S1-D1（`docs/design/s1-d1-descriptive-api-spec.md` 8 章）が決定案を作成済み。オーナー承認をもって消化する。v0 は教材ごとの `decimals` 指定で凌ぐ（4.6） |
+| Excel 永続版の分類方法（OD-009） | S1-D3（`docs/design/s1-d3-excel-workshop-spec.md` 3 章）が決定案を作成済み。オーナー承認をもって消化する。v0 は `ExcelSupport.versions` の列挙で凌いでいる（4.5） |
 | 分位数の定義切替 | S1-D1（同 3 章）が確定済み。`DefinitionOptions` へ補間方式を必須項目として足す。v0 は器だけを用意している（8.3） |
 | 検索語の正規化の完全な定義 | S3-D1。v0 は 5.4 の 4 段階に限定する |
 | 同義語辞書の完全な仕様 | S3-D1。v0 は衝突の明示に必要な 3 項目だけを定める（5.3） |
