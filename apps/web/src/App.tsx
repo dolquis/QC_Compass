@@ -20,6 +20,13 @@ import {
   createAnalysisClient,
 } from "./analysis-client";
 import {
+  browserFormulaLevelSettingsStorage,
+  DEFAULT_FORMULA_LEVEL,
+  SETTINGS_STORAGE_ERROR_CODE,
+  type FormulaLevel,
+  type FormulaLevelSettingsStorage,
+} from "./formula-level-settings";
+import {
   lessonDatasetValues,
   type LessonBodySections,
   meanMedianLesson,
@@ -39,8 +46,6 @@ import {
   type SimulationControlValue,
   usedSimulationControlIds,
 } from "./lesson-runtime";
-
-type FormulaLevel = "none" | "diagram" | "practical" | "detailed";
 
 const formulaLevels: ReadonlyArray<{
   value: FormulaLevel;
@@ -65,6 +70,7 @@ export interface AppProps {
   methods?: readonly MethodEntry[];
   sections?: LessonBodySections;
   initialValues?: readonly number[];
+  settingsStorage?: FormulaLevelSettingsStorage;
 }
 
 function PointPlot({
@@ -121,6 +127,7 @@ function LessonRuntime({
   methods = meanMedianMethods,
   sections = meanMedianLessonSections,
   initialValues: providedInitialValues,
+  settingsStorage = browserFormulaLevelSettingsStorage,
 }: AppProps = {}) {
   const controlDomPrefix = useId();
   const initialValues = useMemo(
@@ -149,7 +156,10 @@ function LessonRuntime({
   );
   const [prediction, setPrediction] = useState("");
   const [formulaLevel, setFormulaLevel] =
-    useState<FormulaLevel>("diagram");
+    useState<FormulaLevel>(DEFAULT_FORMULA_LEVEL);
+  const [settingsStatus, setSettingsStatus] = useState<
+    "loading" | "ready" | "saving" | "saved" | "unavailable"
+  >("loading");
   const [baseline, setBaseline] =
     useState<AnalysisResult<DescriptiveSummary>>();
   const [current, setCurrent] =
@@ -160,6 +170,23 @@ function LessonRuntime({
   const flipState = useRef<ReadonlyMap<string, boolean>>(new Map());
   const explanation = useRef<HTMLDetailsElement>(null);
   const explanationWasOpened = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    void settingsStorage
+      .load()
+      .then((savedFormulaLevel) => {
+        if (!active) return;
+        setFormulaLevel(savedFormulaLevel);
+        setSettingsStatus("ready");
+      })
+      .catch(() => {
+        if (active) setSettingsStatus("unavailable");
+      });
+    return () => {
+      active = false;
+    };
+  }, [settingsStorage]);
 
   const simulationResult = useMemo(
     () => lessonSimulationResult(lesson, initialValues, simulationState),
@@ -311,6 +338,18 @@ function LessonRuntime({
     flipState.current = new Map();
     explanationWasOpened.current = false;
     if (explanation.current) explanation.current.open = false;
+  }
+
+  async function updateFormulaLevel(formulaLevel: FormulaLevel) {
+    setFormulaLevel(formulaLevel);
+    if (settingsStatus === "unavailable") return;
+    setSettingsStatus("saving");
+    try {
+      await settingsStorage.save(formulaLevel);
+      setSettingsStatus("saved");
+    } catch {
+      setSettingsStatus("unavailable");
+    }
   }
 
   return (
@@ -756,9 +795,10 @@ function LessonRuntime({
             <select
               id="formula-level"
               value={formulaLevel}
-              aria-describedby="formula-level-help"
+              aria-describedby="formula-level-help formula-level-storage-status"
+              disabled={settingsStatus === "loading"}
               onChange={(event) =>
-                setFormulaLevel(event.target.value as FormulaLevel)
+                void updateFormulaLevel(event.target.value as FormulaLevel)
               }
             >
               {formulaLevels.map((level) => (
@@ -770,6 +810,26 @@ function LessonRuntime({
           </label>
           <p className="control-help" id="formula-level-help">
             {selectedFormulaLevel?.description}
+          </p>
+          <p
+            className={
+              settingsStatus === "unavailable"
+                ? "error-message"
+                : "control-help"
+            }
+            id="formula-level-storage-status"
+            role="status"
+            aria-live="polite"
+          >
+            {settingsStatus === "loading"
+              ? "保存した設定を読み込んでいます。"
+              : settingsStatus === "saving"
+                ? "設定を保存しています。"
+                : settingsStatus === "saved"
+                  ? "設定をこの端末に保存しました。"
+                  : settingsStatus === "unavailable"
+                    ? `設定を保存できませんでした。[${SETTINGS_STORAGE_ERROR_CODE}] ブラウザーの保存機能を確認してください。`
+                    : "この設定はこの端末だけに保存されます。"}
           </p>
           <div
             className="formula-preview"

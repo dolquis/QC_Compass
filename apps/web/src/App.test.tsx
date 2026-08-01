@@ -1,8 +1,13 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
+import {
+  DEFAULT_FORMULA_LEVEL,
+  type FormulaLevel,
+  type FormulaLevelSettingsStorage,
+} from "./formula-level-settings";
 import {
   meanMedianLesson,
   meanMedianLessonSections,
@@ -24,13 +29,22 @@ function setRangeValue(input: HTMLInputElement, value: string): void {
 describe("平均と中央値 Lesson Runtime", () => {
   let container: HTMLDivElement;
   let root: Root;
+  let savedFormulaLevel: FormulaLevel;
+  let settingsStorage: FormulaLevelSettingsStorage;
 
   beforeEach(async () => {
+    savedFormulaLevel = DEFAULT_FORMULA_LEVEL;
+    settingsStorage = {
+      load: vi.fn(async () => savedFormulaLevel),
+      save: vi.fn(async (formulaLevel) => {
+        savedFormulaLevel = formulaLevel;
+      }),
+    };
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
     await act(async () => {
-      root.render(<App />);
+      root.render(<App settingsStorage={settingsStorage} />);
     });
   });
 
@@ -65,6 +79,82 @@ describe("平均と中央値 Lesson Runtime", () => {
     expect(container.querySelector(".formula-preview")?.textContent).toContain(
       "x̄ = Σx / n",
     );
+    expect(settingsStorage.save).toHaveBeenCalledWith("practical");
+    expect(container.textContent).toContain("設定をこの端末に保存しました。");
+  });
+
+  it("保存した数式レベルを再マウント時に復元する", async () => {
+    const formulaSelect = container.querySelector<HTMLSelectElement>(
+      "#formula-level",
+    );
+    await act(async () => {
+      if (!formulaSelect) return;
+      formulaSelect.value = "detailed";
+      formulaSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<App settingsStorage={settingsStorage} />);
+    });
+
+    expect(
+      container.querySelector<HTMLSelectElement>("#formula-level")?.value,
+    ).toBe("detailed");
+  });
+
+  it("IndexedDB を利用できない場合も教材を継続しエラーコードを示す", async () => {
+    const unavailableStorage: FormulaLevelSettingsStorage = {
+      load: vi.fn(async () => {
+        throw new Error("IndexedDB unavailable");
+      }),
+      save: vi.fn(async () => undefined),
+    };
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<App settingsStorage={unavailableStorage} />);
+    });
+
+    const formulaSelect = container.querySelector<HTMLSelectElement>(
+      "#formula-level",
+    );
+    expect(formulaSelect?.disabled).toBe(false);
+    expect(container.textContent).toContain("STORE-IDB-001");
+    expect(container.querySelector("h1")?.textContent).toBe("平均と中央値");
+  });
+
+  it("設定の保存に失敗しても選択内容を表示しエラーコードを示す", async () => {
+    const failingStorage: FormulaLevelSettingsStorage = {
+      load: vi.fn(async () => DEFAULT_FORMULA_LEVEL),
+      save: vi.fn(async () => {
+        throw new Error("write failed");
+      }),
+    };
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<App settingsStorage={failingStorage} />);
+    });
+
+    const formulaSelect = container.querySelector<HTMLSelectElement>(
+      "#formula-level",
+    );
+    await act(async () => {
+      if (!formulaSelect) return;
+      formulaSelect.value = "practical";
+      formulaSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    expect(formulaSelect?.value).toBe("practical");
+    expect(container.textContent).toContain("STORE-IDB-001");
   });
 
   it("外れ値のドラッグ操作で指標を更新し、色以外でも増減を示す", async () => {
@@ -175,8 +265,8 @@ describe("平均と中央値 Lesson Runtime", () => {
     await act(async () => {
       root.render(
         <>
-          <App />
-          <App />
+          <App settingsStorage={settingsStorage} />
+          <App settingsStorage={settingsStorage} />
         </>,
       );
     });
@@ -229,6 +319,7 @@ describe("平均と中央値 Lesson Runtime", () => {
           methods={meanMedianMethods}
           sections={meanMedianLessonSections}
           initialValues={[1, 2]}
+          settingsStorage={settingsStorage}
         />,
       );
     });
