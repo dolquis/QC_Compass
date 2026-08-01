@@ -4,6 +4,7 @@ import {
   lessonDatasetValues,
   meanMedianLesson,
   meanMedianLessonSections,
+  parseLessonDatasetValues,
 } from "./lesson-content";
 
 describe("lesson content", () => {
@@ -20,6 +21,13 @@ describe("lesson content", () => {
     expect(() => lessonDatasetValues(unknownDatasetLesson)).toThrow(
       "教材データセット dataset:unknown を読み込めません。",
     );
+  });
+
+  it("value 列の空セルを実測値 0 として扱わない", () => {
+    expect(() => parseLessonDatasetValues("value\n10\n\n0\n")).toThrow(
+      "教材データセットの value 列に空セルがあります。",
+    );
+    expect(parseLessonDatasetValues("value\n10\n0\n")).toEqual([10, 0]);
   });
 
   it("本文の現場の相談と種明かしをコード実行なしで分離する", () => {
