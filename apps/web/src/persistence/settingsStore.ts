@@ -2,22 +2,33 @@ export type FormulaLevel = "none" | "diagram" | "practical" | "detailed";
 
 export const DEFAULT_FORMULA_LEVEL: FormulaLevel = "diagram";
 export const SETTINGS_STORAGE_ERROR_CODE = "STORE-IDB-001";
+export const SETTINGS_SAVE_DEBOUNCE_MS = 300;
 
 export interface FormulaLevelSettingsStorage {
   load(): Promise<FormulaLevel>;
   save(formulaLevel: FormulaLevel): Promise<void>;
 }
 
-interface FormulaLevelSettingsRecord {
-  key: "formula-level";
-  schemaVersion: 1;
-  formulaLevel: FormulaLevel;
+interface SettingsRecord {
+  key: string;
+  value: unknown;
+}
+
+interface SettingsStorageOptions {
+  debounceMs?: number;
+  operationTimeoutMs?: number;
+}
+
+interface PendingSave {
+  resolve: () => void;
+  reject: (cause: unknown) => void;
 }
 
 const DATABASE_NAME = "qc-compass-db";
 const DATABASE_VERSION = 1;
 const SETTINGS_STORE = "settings";
 const FORMULA_LEVEL_KEY = "formula-level";
+const SETTINGS_OPERATION_TIMEOUT_MS = 3_000;
 
 function isFormulaLevel(value: unknown): value is FormulaLevel {
   return (
@@ -29,6 +40,12 @@ function isFormulaLevel(value: unknown): value is FormulaLevel {
 }
 
 function storageError(cause?: unknown): Error {
+  if (
+    cause instanceof Error &&
+    cause.message.includes(`[${SETTINGS_STORAGE_ERROR_CODE}]`)
+  ) {
+    return cause;
+  }
   return new Error(
     `[${SETTINGS_STORAGE_ERROR_CODE}] ブラウザーの設定保存を利用できません。`,
     cause === undefined ? undefined : { cause },
@@ -68,13 +85,25 @@ function openDatabase(factory: IDBFactory | undefined): Promise<IDBDatabase> {
   if (!factory) return Promise.reject(storageError());
 
   return new Promise((resolve, reject) => {
-    const request = factory.open(DATABASE_NAME, DATABASE_VERSION);
+    let request: IDBOpenDBRequest;
+    try {
+      request = factory.open(DATABASE_NAME, DATABASE_VERSION);
+    } catch (cause) {
+      reject(storageError(cause));
+      return;
+    }
+
     let settled = false;
     request.addEventListener(
       "upgradeneeded",
       () => {
-        if (!request.result.objectStoreNames.contains(SETTINGS_STORE)) {
-          request.result.createObjectStore(SETTINGS_STORE, { keyPath: "key" });
+        try {
+          if (!request.result.objectStoreNames.contains(SETTINGS_STORE)) {
+            request.result.createObjectStore(SETTINGS_STORE, { keyPath: "key" });
+          }
+        } catch (cause) {
+          settled = true;
+          reject(storageError(cause));
         }
       },
       { once: true },
@@ -119,14 +148,16 @@ async function loadFormulaLevel(
   try {
     const transaction = database.transaction(SETTINGS_STORE, "readonly");
     const [record] = await Promise.all([
-      requestResult<FormulaLevelSettingsRecord | undefined>(
+      requestResult<SettingsRecord | undefined>(
         transaction.objectStore(SETTINGS_STORE).get(FORMULA_LEVEL_KEY),
       ),
       transactionCompletion(transaction),
     ]);
-    return record?.schemaVersion === 1 && isFormulaLevel(record.formulaLevel)
-      ? record.formulaLevel
+    return isFormulaLevel(record?.value)
+      ? record.value
       : DEFAULT_FORMULA_LEVEL;
+  } catch (cause) {
+    throw storageError(cause);
   } finally {
     database.close();
   }
@@ -139,31 +170,81 @@ async function saveFormulaLevel(
   const database = await openDatabase(factory);
   try {
     const transaction = database.transaction(SETTINGS_STORE, "readwrite");
-    const record: FormulaLevelSettingsRecord = {
+    const record: SettingsRecord = {
       key: FORMULA_LEVEL_KEY,
-      schemaVersion: 1,
-      formulaLevel,
+      value: formulaLevel,
     };
     await Promise.all([
       requestResult(transaction.objectStore(SETTINGS_STORE).put(record)),
       transactionCompletion(transaction),
     ]);
+  } catch (cause) {
+    throw storageError(cause);
   } finally {
     database.close();
   }
 }
 
+function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(storageError(new Error("IndexedDB operation timed out"))),
+      timeoutMs,
+    );
+    void operation.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (cause: unknown) => {
+        clearTimeout(timer);
+        reject(storageError(cause));
+      },
+    );
+  });
+}
+
 export function createBrowserFormulaLevelSettingsStorage(
   factory: IDBFactory | undefined = globalThis.indexedDB,
+  options: SettingsStorageOptions = {},
 ): FormulaLevelSettingsStorage {
+  const debounceMs = options.debounceMs ?? SETTINGS_SAVE_DEBOUNCE_MS;
+  const operationTimeoutMs =
+    options.operationTimeoutMs ?? SETTINGS_OPERATION_TIMEOUT_MS;
   let saveQueue = Promise.resolve();
+  let pendingFormulaLevel: FormulaLevel | undefined;
+  let pendingSaves: PendingSave[] = [];
+  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function flushPendingSave(): void {
+    const formulaLevel = pendingFormulaLevel;
+    if (!formulaLevel) return;
+
+    const saves = pendingSaves;
+    pendingFormulaLevel = undefined;
+    pendingSaves = [];
+    debounceTimer = undefined;
+
+    const result = saveQueue.then(() =>
+      withTimeout(saveFormulaLevel(factory, formulaLevel), operationTimeoutMs),
+    );
+    saveQueue = result.catch(() => undefined);
+    void result.then(
+      () => saves.forEach(({ resolve }) => resolve()),
+      (cause: unknown) => saves.forEach(({ reject }) => reject(cause)),
+    );
+  }
+
   return {
-    load: () => loadFormulaLevel(factory),
+    load: () =>
+      withTimeout(loadFormulaLevel(factory), operationTimeoutMs),
     save: (formulaLevel) => {
-      const result = saveQueue.then(() =>
-        saveFormulaLevel(factory, formulaLevel),
-      );
-      saveQueue = result.catch(() => undefined);
+      pendingFormulaLevel = formulaLevel;
+      if (debounceTimer !== undefined) clearTimeout(debounceTimer);
+      const result = new Promise<void>((resolve, reject) => {
+        pendingSaves.push({ resolve, reject });
+      });
+      debounceTimer = setTimeout(flushPendingSave, debounceMs);
       return result;
     },
   };

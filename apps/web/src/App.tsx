@@ -25,7 +25,7 @@ import {
   SETTINGS_STORAGE_ERROR_CODE,
   type FormulaLevel,
   type FormulaLevelSettingsStorage,
-} from "./formula-level-settings";
+} from "./persistence/settingsStore";
 import {
   lessonDatasetValues,
   type LessonBodySections,
@@ -170,18 +170,21 @@ function LessonRuntime({
   const flipState = useRef<ReadonlyMap<string, boolean>>(new Map());
   const explanation = useRef<HTMLDetailsElement>(null);
   const explanationWasOpened = useRef(false);
+  const formulaLevelWasChanged = useRef(false);
 
   useEffect(() => {
     let active = true;
     void settingsStorage
       .load()
       .then((savedFormulaLevel) => {
-        if (!active) return;
+        if (!active || formulaLevelWasChanged.current) return;
         setFormulaLevel(savedFormulaLevel);
         setSettingsStatus("ready");
       })
       .catch(() => {
-        if (active) setSettingsStatus("unavailable");
+        if (active && !formulaLevelWasChanged.current) {
+          setSettingsStatus("unavailable");
+        }
       });
     return () => {
       active = false;
@@ -341,8 +344,8 @@ function LessonRuntime({
   }
 
   async function updateFormulaLevel(formulaLevel: FormulaLevel) {
+    formulaLevelWasChanged.current = true;
     setFormulaLevel(formulaLevel);
-    if (settingsStatus === "unavailable") return;
     setSettingsStatus("saving");
     try {
       await settingsStorage.save(formulaLevel);
@@ -796,7 +799,6 @@ function LessonRuntime({
               id="formula-level"
               value={formulaLevel}
               aria-describedby="formula-level-help formula-level-storage-status"
-              disabled={settingsStatus === "loading"}
               onChange={(event) =>
                 void updateFormulaLevel(event.target.value as FormulaLevel)
               }

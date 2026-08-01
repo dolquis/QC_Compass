@@ -7,7 +7,7 @@ import {
   DEFAULT_FORMULA_LEVEL,
   type FormulaLevel,
   type FormulaLevelSettingsStorage,
-} from "./formula-level-settings";
+} from "./persistence/settingsStore";
 import {
   meanMedianLesson,
   meanMedianLessonSections,
@@ -127,6 +127,43 @@ describe("平均と中央値 Lesson Runtime", () => {
     expect(formulaSelect?.disabled).toBe(false);
     expect(container.textContent).toContain("STORE-IDB-001");
     expect(container.querySelector("h1")?.textContent).toBe("平均と中央値");
+  });
+
+  it("設定の読み込み中も操作でき、後から返った値で利用者の選択を戻さない", async () => {
+    let resolveLoad: ((formulaLevel: FormulaLevel) => void) | undefined;
+    const pendingStorage: FormulaLevelSettingsStorage = {
+      load: vi.fn(
+        () =>
+          new Promise<FormulaLevel>((resolve) => {
+            resolveLoad = resolve;
+          }),
+      ),
+      save: vi.fn(async () => undefined),
+    };
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<App settingsStorage={pendingStorage} />);
+    });
+
+    const formulaSelect = container.querySelector<HTMLSelectElement>(
+      "#formula-level",
+    );
+    expect(formulaSelect?.disabled).toBe(false);
+    await act(async () => {
+      if (!formulaSelect) return;
+      formulaSelect.value = "practical";
+      formulaSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => {
+      resolveLoad?.("detailed");
+      await Promise.resolve();
+    });
+
+    expect(formulaSelect?.value).toBe("practical");
+    expect(pendingStorage.save).toHaveBeenCalledWith("practical");
   });
 
   it("設定の保存に失敗しても選択内容を表示しエラーコードを示す", async () => {

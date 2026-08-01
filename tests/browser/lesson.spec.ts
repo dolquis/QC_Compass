@@ -84,11 +84,18 @@ test("動きを減らす設定では強調アニメーションを止め、増�
 test("数式表示レベルをブラウザー再起動後に IndexedDB から復元する", async ({
   browserName,
 }, testInfo) => {
-  expect(browserName).toBe("chromium");
+  test.skip(
+    browserName !== "chromium",
+    "永続プロファイル起動は chromium 系のみ対応",
+  );
   const userDataDir = testInfo.outputPath("persistent-profile");
   const channel = testInfo.project.use.channel;
+  test.skip(
+    typeof channel !== "string",
+    "永続化 E2E には Chrome / Edge channel が必要",
+  );
   if (typeof channel !== "string") {
-    throw new TypeError("永続化 E2E には Chrome / Edge channel が必要です。");
+    return;
   }
   const externalRequests: string[] = [];
   const launch = async () => {
