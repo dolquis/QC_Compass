@@ -60,6 +60,28 @@ const datasetSources: Readonly<Record<string, string>> = {
   "dataset:mean-median": meanMedianDatasetSource,
 };
 
+export function parseLessonDatasetValues(source: string): number[] {
+  const [headerLine, ...rows] = source
+    .replace(/\r?\n$/u, "")
+    .split(/\r?\n/u);
+  const headers = headerLine?.split(",") ?? [];
+  const valueIndex = headers.indexOf("value");
+  if (valueIndex < 0) {
+    throw new TypeError("教材データセットに value 列がありません。");
+  }
+  const values = rows.map((row) => {
+    const cell = row.split(",")[valueIndex];
+    if (cell === undefined || cell.trim() === "") {
+      throw new TypeError("教材データセットの value 列に空セルがあります。");
+    }
+    return Number(cell);
+  });
+  if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
+    throw new TypeError("教材データセットの value 列が不正です。");
+  }
+  return values;
+}
+
 export function lessonDatasetValues(lesson: InteractiveLesson): number[] {
   const source = datasetSources[lesson.simulation.datasetId];
   if (!source) {
@@ -67,17 +89,7 @@ export function lessonDatasetValues(lesson: InteractiveLesson): number[] {
       `教材データセット ${lesson.simulation.datasetId} を読み込めません。`,
     );
   }
-  const [headerLine, ...rows] = source.trim().split(/\r?\n/u);
-  const headers = headerLine?.split(",") ?? [];
-  const valueIndex = headers.indexOf("value");
-  if (valueIndex < 0) {
-    throw new TypeError("教材データセットに value 列がありません。");
-  }
-  const values = rows.map((row) => Number(row.split(",")[valueIndex]));
-  if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
-    throw new TypeError("教材データセットの value 列が不正です。");
-  }
-  return values;
+  return parseLessonDatasetValues(source);
 }
 
 export const meanMedianMethods = [
