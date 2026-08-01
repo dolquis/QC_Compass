@@ -103,7 +103,9 @@ status: "living"
 | 未起票（DEV-620 配下の設計作業） | review（設計） | PR #2 `docs/design/task-breakdown.md`（merged） | `claude/project-task-organization-0qo1qj` | — |
 | 未起票（同上・追補） | review（設計） | PR #3 オーナー判断 3 件の反映（merged） | `claude/project-task-organization-0qo1qj` | — |
 | 未起票（同上・追補） | review（設計） | PR #4 S0 の 10 分割起票の反映 | `claude/project-task-organization-0qo1qj` | — |
-| 未起票（DEV-621 監査相当） | review（管制塔同期） | PR #13 対応表と 15 章を PR #7〜#12 の実績へ同期 | `claude/project-task-organization-gywaz1` | — |
+| 未起票（DEV-621 監査相当） | review（管制塔同期） | PR #13 対応表と 15 章を PR #7〜#12 の実績へ同期（merged） | `claude/project-task-organization-gywaz1` | — |
+| 未起票（DEV-692 起票に伴う設計更新） | review（設計） | PR #26 S1 分解の更新（分布可視化の前倒し・最頻値の追加。merged） | `claude/project-task-organization-gywaz1` | — |
+| 未起票（DEV-621 監査相当） | review（管制塔同期） | PR #32 対応表を PR #18〜#31 の実績へ同期 | `claude/project-task-organization-gywaz1` | — |
 
 > 注: PR #2 / #3 / #4 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
 > （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。PR #2 本文の Human gate 3 点は
@@ -113,17 +115,24 @@ status: "living"
 
 | Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
 |---|---|---|---|---|
-| DEV-692 | tracking | —（子 PR に集約） | — | — |
+| DEV-692 | tracking | —（子 PR に集約） | — | In Progress |
 | DEV-693 | review（S1-D1 記述統計 API 拡張 spec） | PR #27 `docs/design/s1-d1-descriptive-api-spec.md`（merged） | `claude/dev-693-hnezf3` | Done |
-| DEV-694 | review（S1-D2 教材テンプレート spec） | `docs/design/s1-d2-lesson-template-spec.md` | `dolquis/dev-694-s1-d2-教材テンプレート-spec-10-ブロック構成の-interactivelesson-型と` | In Progress |
-| DEV-695 | review（S1-D3 Excel 工房データモデル spec） | `docs/design/s1-d3-excel-workshop-spec.md` | `claude/dev-695-efc13v` | In Progress |
-| DEV-696 | review（S1-D4 分布可視化 spec） | `docs/design/s1-d4-distribution-chart-spec.md` | `claude/s1-d4-distribution-visualization-ii2x5j` | In Progress |
-| DEV-697 | Human Gate（S1-H1 Excel 実機での期待値採取） | — | — | — |
-| DEV-698 | implementation（S1-I1 記述統計コアの拡張。codex 候補） | — | — | — |
-| DEV-699 | implementation（S1-I2 落とし穴ラボ共通機構。codex 候補） | PR #30 | `dolquis/dev-699-s1-i2-落とし穴ラボの共通機構-外れ値操作・標本数変更・分布切替・結論反転の通知（codex-候補）` | In Review |
-| DEV-701 | implementation（S1-I3 教材 4 本。codex 候補） | — | — | — |
-| DEV-702 | implementation（S1-I4 Excel 工房 最小。codex 候補） | — | — | — |
+| DEV-694 | review（S1-D2 教材テンプレート spec） | PR #28 `docs/design/s1-d2-lesson-template-spec.md`（merged） | `dolquis/dev-694-s1-d2-教材テンプレート-spec-10-ブロック構成の-interactivelesson-型と` | Done |
+| DEV-695 | review（S1-D3 Excel 工房データモデル spec） | PR #31 `docs/design/s1-d3-excel-workshop-spec.md`（merged） | `claude/dev-695-efc13v` | Done |
+| DEV-696 | review（S1-D4 分布可視化 spec） | PR #29 `docs/design/s1-d4-distribution-chart-spec.md`（merged） | `claude/s1-d4-distribution-visualization-ii2x5j` | In Review |
+| DEV-697 | Human Gate（S1-H1 Excel 実機での期待値採取） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
+| DEV-698 | implementation（S1-I1 記述統計コアの拡張。codex 候補） | —（DEV-697 に blocked） | — | Backlog |
+| DEV-699 | implementation（S1-I2 落とし穴ラボ共通機構。codex 候補） | PR #30 `apps/web` の落とし穴ラボ共通機構（merged） | `dolquis/dev-699-s1-i2-落とし穴ラボの共通機構-外れ値操作・標本数変更・分布切替・結論反転の通知（codex-候補）` | Done |
+| DEV-700 | implementation（S1-I5 分布可視化基盤。codex 候補） | —（DEV-696 / DEV-698 に blocked） | — | Backlog |
+| DEV-701 | implementation（S1-I3 教材 4 本。codex 候補） | —（DEV-698 / DEV-700 に blocked） | — | Backlog |
+| DEV-702 | implementation（S1-I4 Excel 工房 最小。codex 候補） | — | — | In Progress |
+| DEV-703 | Human Gate（S1-H2 教材と Excel 工房のレビュー。HG-2） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
 
+> 注: S1 は 2026-07-30 に 12 Issue へ起票した（tracking 1 / 設計 4 / 実装 5 / 人間検証 2）。
+> 分解と依存の正典は `docs/design/task-breakdown.md` 6 章 / 15 章。
+> 設計 4 件（DEV-693〜696）と実装 1 件（DEV-699）が完了し、DEV-702 が進行中である。
+> 残るクリティカルパスは DEV-697（人間）→ DEV-698 → DEV-700 → DEV-701 → DEV-703（人間）。
+>
 > 注: DEV-693 はセッション指定ブランチ `claude/dev-693-hnezf3` を使用
 > （Linear 自動命名 `dolquis/dev-693-*` の例外として記録。`AGENTS.md` §6）。
 > 成果物は `docs/design/s1-d1-descriptive-api-spec.md`。同 PR で
@@ -153,3 +162,24 @@ status: "living"
 > `docs/design/task-breakdown.md`（7 章 / 15 章）へ参照と差分を反映した。
 > ECharts のバンドルサイズは見積もりではなく、`apps/web` へ一時的に追加して実測している
 > （同 spec 3.5）。
+
+### 2.5 依存更新（Dependabot）と S1 中に発見した問題
+
+Dependabot の自動 PR は Linear へ起票しない。ただし CI やツールチェーンへ影響したものは、
+影響を受けた Issue から辿れるよう本表に記録する。
+
+| Linear | 種別 | GitHub（PR） | ブランチ | 状態 |
+|---|---|---|---|---|
+| 未起票 | deps（GitHub Actions major 4 件） | PR #18（merged） | `dependabot/github_actions/github-actions-major-1ff3eb4731` | — |
+| 未起票 | deps（jsdom 30.0.0 → 30.0.1） | PR #19（merged） | `dependabot/npm_and_yarn/npm-minor-patch-ef6538049f` | — |
+| 未起票 | deps（`actions/upload-artifact` 6 → 7） | PR #23（merged） | `dependabot/github_actions/github-actions-major-674967a53d` | — |
+| 未起票 | deps（npm-major 3 件） | PR #24（**未マージでクローズ**） | `dependabot/npm_and_yarn/npm-major-c993d3fe8f` | — |
+| DEV-711 | implementation（`lessonDatasetValues` が CSV の空セルを 0 として取り込む） | —（GitHub ミラー無し） | — | Backlog |
+| DEV-712 | implementation（ESLint が `tmp/worktrees` 配下の生成物まで走査する） | —（GitHub ミラー無し） | — | Backlog |
+
+> 注: PR #24 は TypeScript 7 非互換のためマージせずクローズし、DEV-689（PR #22）で
+> Dependabot 側の major 更新を隔離した。ESLint plugins の対応待ちは DEV-691 で追跡している。
+>
+> 注: DEV-711 / DEV-712 は S1 の実装・レビュー中に発見しスコープ外として起票した
+> （`AGENTS.md` §6.1.1）。DEV-711 は空セルを 0 と解釈する取り込みの不具合であり、
+> 統計値が変わるため教材の数値に影響する。
