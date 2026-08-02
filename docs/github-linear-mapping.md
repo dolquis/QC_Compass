@@ -106,10 +106,18 @@ status: "living"
 | 未起票（DEV-621 監査相当） | review（管制塔同期） | PR #13 対応表と 15 章を PR #7〜#12 の実績へ同期（merged） | `claude/project-task-organization-gywaz1` | — |
 | 未起票（DEV-692 起票に伴う設計更新） | review（設計） | PR #26 S1 分解の更新（分布可視化の前倒し・最頻値の追加。merged） | `claude/project-task-organization-gywaz1` | — |
 | 未起票（DEV-621 監査相当） | review（管制塔同期） | PR #32 対応表を PR #18〜#31 の実績へ同期 | `claude/project-task-organization-gywaz1` | — |
+| 未起票（DEV-693 / DEV-695 のオーナー承認反映） | review（設計） | PR #35 OD-008 / OD-009 の条件付き承認を正典へ反映 | `claude/od-008-009-review-f14rmo` | — |
 
 > 注: PR #2 / #3 / #4 はセッション指定ブランチ `claude/project-task-organization-0qo1qj` を使用
 > （Linear 自動命名 `dolquis/dev-<番号>-*` の例外として記録）。PR #2 本文の Human gate 3 点は
 > 2026-07-26 にオーナー回答済み（PoC-1 のゲート追加は不要、分割と起票は実施、OD-008 は AI 決定案＋承認）。
+>
+> 注: PR #35 は OD-008（S1-D1 8 章）と OD-009（S1-D3 3 章）のオーナー条件付き承認
+> （2026-08-02）を、両 spec の承認欄・条件反映と正典 3 文書（`requirements.md` 17 章、
+> `task-breakdown.md` 16 章、`data-contract.md` 4.6 / 11 章）へ反映した docs 専用 PR である。
+> 実装（DEV-698 / DEV-702）へ束ねず先行させたのは、DEV-698 が DEV-697（人間ゲート）に
+> blocked であり、束ねると未決事項の消化がその間滞留するためである（各 spec 8.8 / 3.9）。
+> 承認欄の参照が `task-breakdown.md` 16 章と本書で 3.8 になっていた誤りも、あわせて 3.9 へ訂正した。
 
 ### 2.4 S1 落とし穴ラボと Excel 工房
 
@@ -138,7 +146,8 @@ status: "living"
 > 成果物は `docs/design/s1-d1-descriptive-api-spec.md`。同 PR で
 > `docs/design/data-contract.md`、`docs/project/technical-spec.md`（版 1.4）、
 > `docs/project/requirements.md` の OD-008 行、`docs/design/task-breakdown.md` 16 章へ
-> 参照を追記した。OD-008 の消化はオーナー承認待ちであり、同 spec 8.8 に承認欄を置いている。
+> 参照を追記した。OD-008 は 2026-08-02 にオーナーが条件付き承認し、同 spec 8.8 の承認欄へ
+> 記入して消化した（反映は PR #35）。
 >
 > 注: DEV-694 は Linear 自動命名のブランチを使用。成果物は
 > `docs/design/s1-d2-lesson-template-spec.md`。同 PR で `docs/design/data-contract.md`
@@ -149,7 +158,8 @@ status: "living"
 > `docs/design/s1-d3-excel-workshop-spec.md`。同 PR で `docs/design/data-contract.md`
 > （4.2 / 4.3 / 4.5 / 5.2 / 11 章）、`docs/project/technical-spec.md`（版 1.7。6.3 / 7.5）、
 > `docs/project/requirements.md` の OD-009 行、`docs/design/task-breakdown.md`（15 章 / 16 章）
-> へ参照と差分を反映した。OD-009 の消化はオーナー承認待ちであり、同 spec 3.8 に承認欄を置いている。
+> へ参照と差分を反映した。OD-009 は 2026-08-02 にオーナーが条件付き承認し、同 spec 3.9 の
+> 承認欄へ記入して消化した（反映は PR #35）。
 > Excel の機能の有無は一次情報を確認できたセルだけを確定させ、残りは `unverified` として
 > S1-H1（DEV-697）の採取項目へ送っている（同 spec 3.5、13.2）。
 >
