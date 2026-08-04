@@ -9,7 +9,14 @@ import webPackage from "./apps/web/package.json" with { type: "json" };
 
 export default tseslint.config(
   {
-    ignores: ["coverage/**", "dist/**", "node_modules/**"],
+    ignores: [
+      "coverage/**",
+      "dist/**",
+      "node_modules/**",
+      "playwright-report/**",
+      "test-results/**",
+      "tmp/**",
+    ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
