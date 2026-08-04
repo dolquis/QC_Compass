@@ -68,8 +68,9 @@ status: "living"
 | DEV-650 | implementation（S0-I4 serve-local。codex 候補） | PR #11 `scripts/serve-local.mjs` + `scripts/build-desktop.mjs`（merged） | `dolquis/dev-650-s0-i4-serve-localmjs・起動バッチ・builddesktop（codex-候補）` | Done |
 | DEV-651 | implementation（S0-I5 UI シェルと教材画面。codex 候補） | PR #14（merged、HG-2 人手承認済み） | `dolquis/dev-651-s0-i5-ui-シェル最小と教材「平均と中央値」画面（codex-候補）` | Done |
 | DEV-652 | implementation（S0-I6 E2E と外部通信検査。codex 候補） | PR #21（merged） | `dolquis/dev-652-s0-i6-縦切り-e2e-と外部通信ゼロのビルド時検査（codex-候補）` | Done |
-| DEV-647 | Human Gate（S0-H2 PoC-1 実機判定） | —（`Refs` のみ。auto-close 禁止） | — | Backlog |
-| DEV-672 | implementation（`docs/project/*` の whitespace 整形債務） | —（GitHub ミラー無し） | — | Backlog |
+| DEV-647 | Human Gate（S0-H2 PoC-1 実機判定） | —（`Refs` のみ。auto-close 禁止） | — | Done（2026-08-02 実機合格） |
+| DEV-672 | implementation（`docs/project/*` の whitespace 整形債務） | PR #38 小修正バッチ（下記注） | `claude/linear-issue-inventory-uaa4l8` | In Review |
+| DEV-717 | implementation（起動時の favicon.ico 404。codex 候補） | PR #38 小修正バッチ（下記注） | `claude/linear-issue-inventory-uaa4l8` | In Review |
 | DEV-685 | implementation（Node 24・単一 ESLint・pre-commit） | PR #15（merged） | `dolquis/dev-685-開発ツールチェーンを-node-24・単一-eslint・pre-commit-に統一する` | Done |
 | DEV-686 | implementation（Dependabot の grouped weekly updates） | PR #16（merged） | `dolquis/dev-686-dependabot-の-npm・github-actions-週次-grouped-updates-を追加する` | Done |
 | DEV-687 | implementation（V8 coverage と analysis-core 性能測定） | PR #17（merged） | `dolquis/dev-687-vitest-v8-coverage-と-analysis-core-性能テスト基盤を追加する` | Done |
@@ -95,6 +96,11 @@ status: "living"
 >
 > 注: DEV-672（`docs/project/*` の pre-commit whitespace 整形債務）は、DEV-646 のセルフ
 > レビュー中に発見しスコープ外として起票した（`AGENTS.md` §6.1.1）。GitHub ミラーは持たない。
+>
+> 注: PR #38 は 2026-08-04 の Linear 棚卸しセッション（オーナー承認）による小修正バッチで、
+> DEV-672 / DEV-712 / DEV-717 の Low 優先度 3 件を 1 Draft PR に束ねた
+> （`AGENTS.md` §6「1 Issue = 1 PR」原則の例外として記録）。セッション指定ブランチ
+> `claude/linear-issue-inventory-uaa4l8` を使用（Linear 自動命名の例外として記録）。
 
 ### 2.3 S0 タスク分解（設計文書）
 
@@ -184,8 +190,8 @@ Dependabot の自動 PR は Linear へ起票しない。ただし CI やツー�
 | 未起票 | deps（jsdom 30.0.0 → 30.0.1） | PR #19（merged） | `dependabot/npm_and_yarn/npm-minor-patch-ef6538049f` | — |
 | 未起票 | deps（`actions/upload-artifact` 6 → 7） | PR #23（merged） | `dependabot/github_actions/github-actions-major-674967a53d` | — |
 | 未起票 | deps（npm-major 3 件） | PR #24（**未マージでクローズ**） | `dependabot/npm_and_yarn/npm-major-c993d3fe8f` | — |
-| DEV-711 | implementation（`lessonDatasetValues` が CSV の空セルを 0 として取り込む） | —（GitHub ミラー無し） | — | Backlog |
-| DEV-712 | implementation（ESLint が `tmp/worktrees` 配下の生成物まで走査する） | —（GitHub ミラー無し） | — | Backlog |
+| DEV-711 | implementation（`lessonDatasetValues` が CSV の空セルを 0 として取り込む） | PR #33（merged） | — | Done |
+| DEV-712 | implementation（ESLint が `tmp/worktrees` 配下の生成物まで走査する） | PR #38 小修正バッチ（§2.2 の注を参照） | `claude/linear-issue-inventory-uaa4l8` | In Review |
 
 > 注: PR #24 は TypeScript 7 非互換のためマージせずクローズし、DEV-689（PR #22）で
 > Dependabot 側の major 更新を隔離した。ESLint plugins の対応待ちは DEV-691 で追跡している。

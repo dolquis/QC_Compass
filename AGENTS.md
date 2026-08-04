@@ -95,7 +95,9 @@ pnpm test:e2e           # Playwright E2E（Chrome / Edge 相当）
 `.pre-commit-config.yaml` に gitleaks（秘密情報検出）・typos（英字タイプミス。
 `_typos.toml`）・共通フック・textlint を定義。`pre-commit install` 後は commit 時に
 自動実行、`pre-commit run --all-files` で全ファイル検査。`docs/linear-conventions.md`
-（vendored 共有コア）と共有スキルは一部フックの対象外。
+（vendored 共有コア）・共有スキル・`docs/project/reference/`（原文保全）は整形フックの
+対象外。Markdown のスペース 2 個の強制改行は整形で除去しない
+（`--markdown-linebreak-ext=md`）。
 
 ### CI（`.github/workflows/`）
 
