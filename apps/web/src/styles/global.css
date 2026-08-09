@@ -893,7 +893,7 @@ input[type="range"] {
   gap: 0.5rem;
   padding: 0.75rem;
   border-bottom: 1px solid var(--color-line);
-  background: rgb(244 241 232 / 94%);
+  background: color-mix(in srgb, var(--color-canvas) 94%, transparent);
   backdrop-filter: blur(10px);
 }
 

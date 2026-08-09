@@ -26,11 +26,7 @@ describe("Excel 固定セマンティクス", () => {
     expect(evaluate({ fn: "SUM" })).toEqual({ kind: "number", value: 30 });
   });
 
-  it("COUNTIF、AVERAGE、ISBLANKを構造化呼び出しだけで評価する", () => {
-    expect(evaluate({ fn: "COUNTIF", criteria: ">=15" })).toEqual({
-      kind: "number",
-      value: 2,
-    });
+  it("AVERAGEとISBLANKを構造化呼び出しだけで評価する", () => {
     expect(evaluate({ fn: "AVERAGE" })).toEqual({
       kind: "number",
       value: 15,
@@ -43,52 +39,6 @@ describe("Excel 固定セマンティクス", () => {
       kind: "boolean",
       value: false,
     });
-  });
-
-  it.each([
-    [">=15", 1],
-    ["<=10", 1],
-    [">10", 1],
-    ["<20", 1],
-    ["<>10", 1],
-    ["=10", 1],
-    ["10", 1],
-  ])("COUNTIFの比較条件 %s を評価する", (criteria, expected) => {
-    const numericRange: ExcelSemanticCellValue[] = [
-      { kind: "number", value: 10 },
-      { kind: "number", value: 20 },
-    ];
-    expect(
-      evaluateExcelSemanticCase({
-        id: `countif-${criteria}`,
-        call: { fn: "COUNTIF", criteria },
-        range: numericRange,
-      }),
-    ).toEqual({ kind: "number", value: expected });
-  });
-
-  it("COUNTIFは文字列、空文字、エラーを区別する", () => {
-    const textRange: ExcelSemanticCellValue[] = [
-      { kind: "text", value: "不良" },
-      { kind: "space", value: " " },
-      { kind: "empty-string-formula" },
-      { kind: "blank" },
-      { kind: "error", value: "#N/A" },
-    ];
-    expect(
-      evaluateExcelSemanticCase({
-        id: "countif-text",
-        call: { fn: "COUNTIF", criteria: "不良" },
-        range: textRange,
-      }),
-    ).toEqual({ kind: "number", value: 1 });
-    expect(
-      evaluateExcelSemanticCase({
-        id: "countif-empty",
-        call: { fn: "COUNTIF", criteria: "=" },
-        range: textRange,
-      }),
-    ).toEqual({ kind: "number", value: 1 });
   });
 
   it("AVERAGEの数値対象が無い場合はExcel互換エラーを返す", () => {

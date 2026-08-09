@@ -18,7 +18,6 @@ export type ExcelSemanticCellValue =
 
 export type ExcelSemanticCall =
   | { fn: "COUNT" | "COUNTA" | "COUNTBLANK" | "SUM" | "AVERAGE" }
-  | { fn: "COUNTIF"; criteria: string }
   | { fn: "ISBLANK"; index: number }
   | { fn: "sum-of-cases"; caseIds: string[] };
 
@@ -32,48 +31,6 @@ export interface ExcelSemanticCase {
   id: string;
   call: ExcelSemanticCall;
   range: readonly ExcelSemanticCellValue[];
-}
-
-function comparableValue(cell: ExcelSemanticCellValue): number | string | undefined {
-  if (cell.kind === "number") return cell.value;
-  if (cell.kind === "text" || cell.kind === "text-number" || cell.kind === "space") {
-    return cell.value;
-  }
-  if (cell.kind === "empty-string-formula") return "";
-  return undefined;
-}
-
-function countIf(
-  range: readonly ExcelSemanticCellValue[],
-  criteria: string,
-): number {
-  const comparison = /^(>=|<=|<>|>|<|=)?(.*)$/u.exec(criteria);
-  const operator = comparison?.[1] ?? "=";
-  const operandText = comparison?.[2] ?? "";
-  const numericOperand = operandText.trim() === "" ? Number.NaN : Number(operandText);
-  const operand: number | string = Number.isFinite(numericOperand)
-    ? numericOperand
-    : operandText;
-  return range.filter((cell) => {
-    const value = comparableValue(cell);
-    if (value === undefined) return false;
-    const left = typeof operand === "number" ? Number(value) : String(value);
-    if (typeof operand === "number" && !Number.isFinite(left)) return false;
-    switch (operator) {
-      case ">=":
-        return left >= operand;
-      case "<=":
-        return left <= operand;
-      case ">":
-        return left > operand;
-      case "<":
-        return left < operand;
-      case "<>":
-        return left !== operand;
-      default:
-        return left === operand;
-    }
-  }).length;
 }
 
 function evaluateDirect(
@@ -98,8 +55,6 @@ function evaluateDirect(
           ({ kind }) => kind === "blank" || kind === "empty-string-formula",
         ).length,
       };
-    case "COUNTIF":
-      return { kind: "number", value: countIf(range, call.criteria) };
     case "ISBLANK":
       return { kind: "boolean", value: range[call.index]?.kind === "blank" };
     case "SUM":

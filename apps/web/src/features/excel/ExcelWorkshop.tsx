@@ -8,7 +8,7 @@ import {
   type ExcelGuideEntry,
   type ExcelRelease,
 } from "@qc-compass/content-schema";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { excelGuides } from "../../excel-content";
 import {
@@ -63,6 +63,24 @@ function resultLabel(result: ExcelBehaviorResult): string {
   return String(result.value);
 }
 
+function cellsAreEqual(
+  left: readonly ExcelCellValue[],
+  right: readonly ExcelCellValue[],
+): boolean {
+  return left.length === right.length && left.every((cell, index) => {
+    const other = right[index];
+    if (!other || cell.kind !== other.kind) return false;
+    if (!("value" in cell) || !("value" in other)) {
+      return !("value" in cell) && !("value" in other);
+    }
+    return Object.is(cell.value, other.value);
+  });
+}
+
+function isValidNumberDraft(value: string): boolean {
+  return value.trim() !== "" && Number.isFinite(Number(value));
+}
+
 function keyStrokeLabel(
   stroke: { modifiers: readonly string[]; key: string },
 ): string {
@@ -92,15 +110,38 @@ export function ExcelWorkshop({
   const [copyStatus, setCopyStatus] = useState("");
   const hydrated = useRef(false);
   const settingsUnavailable = useRef(false);
+  const userSelectedRelease = useRef<ExcelRelease | null>(null);
 
-  const selectedGuide = guides.find(({ id }) => id === selectedId) ?? guides[0];
-  const initialCells =
-    selectedGuide?.id === "excel:count-family"
-      ? selectedGuide.behaviors[0]?.range
-      : undefined;
-  const [cells, setCells] = useState<ExcelCellValue[]>(() =>
-    initialCells ? structuredClone(initialCells) : [],
+  const selectedGuide = useMemo(
+    () => guides.find(({ id }) => id === selectedId) ?? guides[0],
+    [guides, selectedId],
   );
+  const [cells, setCells] = useState<ExcelCellValue[]>(() => {
+    const initialGuide = guides.find(({ id }) => id === selectedId) ?? guides[0];
+    const initialRange =
+      initialGuide?.id === "excel:count-family"
+        ? initialGuide.behaviors[0]?.range
+        : undefined;
+    return initialRange ? structuredClone(initialRange) : [];
+  });
+  const [numericDrafts, setNumericDrafts] = useState<Record<number, string>>(
+    () => cells.reduce<Record<number, string>>((drafts, cell, index) => {
+      if (cell.kind === "number") drafts[index] = String(cell.value);
+      return drafts;
+    }, {}),
+  );
+
+  const persistRelease = useCallback(async (nextRelease: ExcelRelease): Promise<void> => {
+    if (settingsUnavailable.current) return;
+    setSettingsStatus("ready");
+    try {
+      await settingsStorage.save(nextRelease);
+      setSettingsStatus("saved");
+    } catch {
+      settingsUnavailable.current = true;
+      setSettingsStatus("unavailable");
+    }
+  }, [settingsStorage]);
 
   useEffect(() => {
     let active = true;
@@ -108,6 +149,11 @@ export function ExcelWorkshop({
       (storedRelease) => {
         if (!active) return;
         hydrated.current = true;
+        const pendingRelease = userSelectedRelease.current;
+        if (pendingRelease) {
+          void persistRelease(pendingRelease);
+          return;
+        }
         if (releases.includes(storedRelease)) setRelease(storedRelease);
         setSettingsStatus("ready");
       },
@@ -121,19 +167,7 @@ export function ExcelWorkshop({
     return () => {
       active = false;
     };
-  }, [releases, settingsStorage]);
-
-  useEffect(() => {
-    if (!hydrated.current || settingsUnavailable.current) return;
-    setSettingsStatus("ready");
-    void settingsStorage.save(release).then(
-      () => setSettingsStatus("saved"),
-      () => {
-        settingsUnavailable.current = true;
-        setSettingsStatus("unavailable");
-      },
-    );
-  }, [release, settingsStorage]);
+  }, [persistRelease, releases, settingsStorage]);
 
   const filteredGuides = useMemo(() => {
     const normalized = query.normalize("NFKC").toLowerCase().trim();
@@ -160,6 +194,48 @@ export function ExcelWorkshop({
   const semanticCases: ExcelSemanticCase[] = dynamicBehaviors.map(
     ({ id, call, range }) => ({ id, call, range }),
   );
+  const hasInvalidNumericDraft = cells.some(
+    (cell, index) =>
+      cell.kind === "number" &&
+      !isValidNumberDraft(numericDrafts[index] ?? String(cell.value)),
+  );
+  const initialBehaviorRange = selectedGuide.behaviors[0]?.range ?? [];
+  const isDefaultRange =
+    !hasInvalidNumericDraft && cellsAreEqual(cells, initialBehaviorRange);
+
+  function selectRelease(nextRelease: ExcelRelease): void {
+    userSelectedRelease.current = nextRelease;
+    setRelease(nextRelease);
+    if (hydrated.current) void persistRelease(nextRelease);
+  }
+
+  function selectCellKind(index: number, kind: ExcelCellValue["kind"]): void {
+    setCells((current) =>
+      current.map((item, itemIndex) =>
+        itemIndex === index ? changeCellKind(item, kind) : item,
+      ),
+    );
+    setNumericDrafts((current) => {
+      const next = { ...current };
+      if (kind === "number") next[index] = "0";
+      else delete next[index];
+      return next;
+    });
+  }
+
+  function editCellValue(index: number, value: string): void {
+    const currentCell = cells[index];
+    if (currentCell?.kind === "number") {
+      setNumericDrafts((current) => ({ ...current, [index]: value }));
+      if (!isValidNumberDraft(value)) return;
+    }
+    setCells((current) => current.map((item, itemIndex) => {
+      if (itemIndex !== index || !("value" in item) || item.kind === "error") return item;
+      return item.kind === "number"
+        ? { ...item, value: Number(value) }
+        : { ...item, value };
+    }));
+  }
 
   async function copyFormula(text: string): Promise<void> {
     try {
@@ -181,7 +257,7 @@ export function ExcelWorkshop({
       <section className="excel-workshop__controls" aria-label="Excel 工房の表示設定">
         <label>
           Excel の版
-          <select value={release} onChange={(event) => setRelease(event.target.value as ExcelRelease)}>
+          <select value={release} onChange={(event) => selectRelease(event.target.value as ExcelRelease)}>
             {releases.map((value) => (
               <option value={value} key={value}>{releaseLabels[value]}</option>
             ))}
@@ -277,21 +353,27 @@ export function ExcelWorkshop({
                           <select
                             aria-label={`A${index + 1} の種類`}
                             value={cell.kind}
-                            onChange={(event) => setCells((current) => current.map((item, itemIndex) => itemIndex === index ? changeCellKind(item, event.target.value as ExcelCellValue["kind"]) : item))}
+                            onChange={(event) => selectCellKind(index, event.target.value as ExcelCellValue["kind"])}
                           >
                             {Object.entries(cellKindLabels).map(([kind, label]) => <option value={kind} key={kind}>{label}</option>)}
                           </select>
                         </td>
                         <td>
                           {"value" in cell && cell.kind !== "error" ? (
-                            <input
-                              aria-label={`A${index + 1} の値`}
-                              value={cell.value}
-                              onChange={(event) => setCells((current) => current.map((item, itemIndex) => {
-                                if (itemIndex !== index || !("value" in item) || item.kind === "error") return item;
-                                return item.kind === "number" ? { ...item, value: Number(event.target.value) } : { ...item, value: event.target.value };
-                              }))}
-                            />
+                            <>
+                              <input
+                                aria-label={`A${index + 1} の値`}
+                                aria-invalid={cell.kind === "number" && !isValidNumberDraft(numericDrafts[index] ?? String(cell.value))}
+                                aria-describedby={cell.kind === "number" && !isValidNumberDraft(numericDrafts[index] ?? String(cell.value)) ? `cell-${index}-number-error` : undefined}
+                                value={cell.kind === "number" ? numericDrafts[index] ?? String(cell.value) : cell.value}
+                                onChange={(event) => editCellValue(index, event.target.value)}
+                              />
+                              {cell.kind === "number" && !isValidNumberDraft(numericDrafts[index] ?? String(cell.value)) && (
+                                <span id={`cell-${index}-number-error`} className="count-lab__input-error">
+                                  数値として解釈できる値を入力してください。
+                                </span>
+                              )}
+                            </>
                           ) : cell.kind === "empty-string-formula" ? "=\"\"" : cell.kind === "blank" ? "（未入力）" : cell.value}
                         </td>
                       </tr>
@@ -300,14 +382,20 @@ export function ExcelWorkshop({
                 </table>
               </div>
               <div className="count-lab__results">
-                {dynamicBehaviors.map((behavior, index) => {
+                {hasInvalidNumericDraft && (
+                  <p role="alert">入力を修正すると、現在のセルから結果を再計算します。</p>
+                )}
+                {!hasInvalidNumericDraft && !isDefaultRange && (
+                  <p>初期データから変更しているため、現在のセルから再計算した結果だけを表示しています。</p>
+                )}
+                {!hasInvalidNumericDraft && dynamicBehaviors.map((behavior, index) => {
                   const formula = formatBehaviorFormula(behavior, dynamicBehaviors);
                   const result = evaluateExcelSemanticCase(semanticCases[index]!, semanticCases);
                   return (
                     <article key={behavior.id}>
                       <div><code>{formula}</code><button type="button" onClick={() => void copyFormula(formula)}>コピー</button></div>
                       <strong>結果: {resultLabel(result)}</strong>
-                      <p>{behavior.reading}</p>
+                      {isDefaultRange && <p>{behavior.reading}</p>}
                     </article>
                   );
                 })}

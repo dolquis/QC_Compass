@@ -218,9 +218,5 @@ export function formatBehaviorFormula(
     return `=ISBLANK(${match[1].toUpperCase()}${Number(match[2]) + caseItem.call.index})`;
   }
   const range = behaviorRange(caseItem);
-  if (caseItem.call.fn === "COUNTIF") {
-    const criteria = caseItem.call.criteria.replaceAll('"', '""');
-    return `=COUNTIF(${range},"${criteria}")`;
-  }
   return `=${caseItem.call.fn}(${range})`;
 }

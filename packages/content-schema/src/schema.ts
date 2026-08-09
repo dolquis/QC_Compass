@@ -263,7 +263,6 @@ export const excelCellValueSchema = z.discriminatedUnion("kind", [
 
 export const excelBehaviorCallSchema = z.discriminatedUnion("fn", [
   z.object({ fn: z.enum(["COUNT", "COUNTA", "COUNTBLANK", "SUM", "AVERAGE"]) }).strict(),
-  z.object({ fn: z.literal("COUNTIF"), criteria: z.string() }).strict(),
   z.object({ fn: z.literal("ISBLANK"), index: nonNegativeInteger }).strict(),
   z.object({ fn: z.literal("sum-of-cases"), caseIds: z.array(z.string()).min(1) }).strict(),
 ]);
