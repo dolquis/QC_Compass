@@ -2,6 +2,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  createBrowserExcelReleaseSettingsStorage,
   createBrowserFormulaLevelSettingsStorage,
   DEFAULT_FORMULA_LEVEL,
   SETTINGS_SAVE_DEBOUNCE_MS,
@@ -73,6 +74,17 @@ async function getRecord(factory: IDBFactory): Promise<unknown> {
 }
 
 describe("settingsStore", () => {
+  it("Excel 工房の版を同じ settings ストアへ保存する", async () => {
+    const factory = new IDBFactory();
+    const storage = createBrowserExcelReleaseSettingsStorage(factory);
+
+    await expect(storage.load()).resolves.toBe("excel-2016");
+    await storage.save("excel-2024");
+    await expect(
+      createBrowserExcelReleaseSettingsStorage(factory).load(),
+    ).resolves.toBe("excel-2024");
+  });
+
   it("レコードがない初回起動では既定値を返す", async () => {
     const storage = createBrowserFormulaLevelSettingsStorage(new IDBFactory());
 

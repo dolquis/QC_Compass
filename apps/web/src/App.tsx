@@ -46,6 +46,7 @@ import {
   type SimulationControlValue,
   usedSimulationControlIds,
 } from "./lesson-runtime";
+import { ExcelWorkshop } from "./features/excel/ExcelWorkshop";
 
 const formulaLevels: ReadonlyArray<{
   value: FormulaLevel;
@@ -119,7 +120,24 @@ function PointPlot({
 
 export function App(props: AppProps = {}) {
   const lesson = props.lesson ?? meanMedianLesson;
-  return <LessonRuntime {...props} lesson={lesson} key={lesson.id} />;
+  const [view, setView] = useState<"lesson" | "excel">("lesson");
+  return (
+    <>
+      <nav className="app-switcher" aria-label="主要コンテンツ">
+        <button type="button" aria-pressed={view === "lesson"} onClick={() => setView("lesson")}>
+          直感ラボ
+        </button>
+        <button type="button" aria-pressed={view === "excel"} onClick={() => setView("excel")}>
+          Excel 工房
+        </button>
+      </nav>
+      {view === "lesson" ? (
+        <LessonRuntime {...props} lesson={lesson} key={lesson.id} />
+      ) : (
+        <ExcelWorkshop />
+      )}
+    </>
+  );
 }
 
 function LessonRuntime({

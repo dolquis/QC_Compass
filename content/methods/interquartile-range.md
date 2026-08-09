@@ -20,7 +20,7 @@
   "avoidWhen": ["裾の極端な値を含む全体の散らばりを一つの値で示したい場合"],
   "companions": [{"targetId": "method:sample-stddev", "reason": "全観測値を使うばらつきと比較できます。"}],
   "alternatives": [{"targetId": "method:sample-stddev", "reason": "裾を含む全体の散らばりが必要な場合に使います。"}],
-  "excel": [{"id": "excel:quartile-inc", "versions": ["excel-2016", "microsoft-365"], "formula": "=QUARTILE.INC(A2:A8,3)-QUARTILE.INC(A2:A8,1)", "steps": ["第3四分位数から第1四分位数を引きます。"], "caveats": ["四分位数の定義がソフトウェアで異なる場合があります。"]}],
+  "excelIds": ["excel:quartile-inc"],
   "formulas": [{"id": "formula:iqr", "label": "四分位範囲", "notation": "unicode-math", "levels": {"none": "中央半分の値が入る幅です。", "diagram": "Q1からQ3までの距離です。", "practical": "IQR = Q3 − Q1", "detailed": "Q1とQ3はPERCENTILE.INC相当のtype-7線形補間で求めます。"}, "variables": [{"symbol": "Q1", "meaning": "第1四分位数"}, {"symbol": "Q3", "meaning": "第3四分位数"}], "sourceRefIds": ["ref:nist-quantile"]}],
   "caseIds": ["case:mean-median"],
   "lessonIds": ["lesson:mean-vs-median"],

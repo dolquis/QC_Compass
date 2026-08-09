@@ -20,7 +20,7 @@
   "avoidWhen": ["極端な値を含むデータを平均だけで説明する場合"],
   "companions": [{"targetId": "method:median", "reason": "外れ値への反応の違いを比較できます。"}],
   "alternatives": [{"targetId": "method:median", "reason": "順位に基づく中心が必要な場合に使います。"}],
-  "excel": [{"id": "excel:average", "versions": ["excel-2016", "microsoft-365"], "formula": "=AVERAGE(A2:A8)", "steps": ["数値範囲を指定します。"], "caveats": ["空白と文字列の扱いを確認します。"]}],
+  "excelIds": ["excel:average"],
   "formulas": [{"id": "formula:mean", "label": "算術平均", "notation": "unicode-math", "levels": {"none": "値を均等にならしたときの高さです。", "diagram": "合計を件数分に分けます。", "practical": "x̄ = Σx / n", "detailed": "観測値の総和を有効件数で除します。"}, "variables": [{"symbol": "n", "meaning": "有効な値の件数"}], "sourceRefIds": ["ref:nist-mean"]}],
   "caseIds": ["case:mean-median"],
   "lessonIds": ["lesson:mean-vs-median"],

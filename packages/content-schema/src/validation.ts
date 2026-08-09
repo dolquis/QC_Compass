@@ -2,18 +2,27 @@ import { readdir, readFile } from "node:fs/promises";
 import { basename, relative, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import {
+  excelGuideEntrySchema,
   gateExceptionFileSchema,
   interactiveLessonSchema,
+  isExcelGuideEntry,
   isMethodEntry,
   knownContentIdFileSchema,
   methodEntrySchema,
   synonymFileSchema,
   type ContentEntry,
+  type ExcelBehaviorCase,
+  type ExcelGuideEntry,
   type GateExceptionFile,
   type InteractiveLesson,
   type MethodEntry,
   type SynonymFile,
 } from "./schema.ts";
+import {
+  EXCEL_RELEASES,
+  selectExcelMethod,
+  supportedReleases,
+} from "./excel.ts";
 
 export type ValidationSeverity = "error" | "warning" | "info";
 
@@ -49,6 +58,12 @@ export const qualityCodeSeverity = {
   "CONTENT-REQ-001": "error",
   "CONTENT-REF-001": "error",
   "CONTENT-EXCEL-001": "error",
+  "CONTENT-EXCEL-002": "error",
+  "CONTENT-EXCEL-003": "error",
+  "CONTENT-EXCEL-004": "error",
+  "CONTENT-EXCEL-005": "error",
+  "CONTENT-EXCEL-006": "error",
+  "CONTENT-EXCEL-007": "error",
   "CONTENT-RISK-001": "error",
   "CONTENT-PAIR-001": "error",
   "CONTENT-SRC-001": "error",
@@ -153,9 +168,13 @@ function selectEntrySchema(frontMatter: unknown) {
       ? (frontMatter as Record<string, unknown>)
       : undefined;
   const id = typeof fields?.id === "string" ? fields.id : undefined;
-  return id?.startsWith("lesson:") || (fields && "question" in fields && !("kind" in fields))
-    ? interactiveLessonSchema
-    : methodEntrySchema;
+  if (id?.startsWith("lesson:") || (fields && "question" in fields && !("kind" in fields))) {
+    return interactiveLessonSchema;
+  }
+  if (id?.startsWith("excel:") || id?.startsWith("toolpak:")) {
+    return excelGuideEntrySchema;
+  }
+  return methodEntrySchema;
 }
 
 function collectStringValues(value: unknown): string[] {
@@ -247,8 +266,22 @@ function entryReferences(entry: ContentEntry): Array<readonly [string, string]> 
       ...entry.caseIds.map((id) => ["caseIds", id] as const),
       ...entry.lessonIds.map((id) => ["lessonIds", id] as const),
       ...entry.recipeIds.map((id) => ["recipeIds", id] as const),
+      ...entry.excelIds.map((id) => ["excelIds", id] as const),
       ...entry.formulas.flatMap((formula) =>
         formula.sourceRefIds.map((id) => ["sourceRefIds", id] as const),
+      ),
+    ];
+  }
+  if (isExcelGuideEntry(entry)) {
+    return [
+      ...entry.methodIds.map((id) => ["methodIds", id] as const),
+      ...(entry.sampleDatasetId
+        ? [["sampleDatasetId", entry.sampleDatasetId] as const]
+        : []),
+      ...entry.behaviors.flatMap((behavior) =>
+        behavior.evidence.sourceRefIds.map(
+          (id) => ["behaviors.evidence.sourceRefIds", id] as const,
+        ),
       ),
     ];
   }
@@ -318,6 +351,201 @@ function duplicateValues(values: readonly string[]): string[] {
     seen.add(value);
   }
   return [...duplicates];
+}
+
+function countOccurrences(haystack: string, needle: string): number {
+  if (needle === "") return 0;
+  let count = 0;
+  let from = 0;
+  while (from <= haystack.length - needle.length) {
+    const index = haystack.indexOf(needle, from);
+    if (index < 0) break;
+    count += 1;
+    from = index + needle.length;
+  }
+  return count;
+}
+
+function hasBehaviorCycle(
+  behavior: ExcelBehaviorCase,
+  behaviorsById: ReadonlyMap<string, ExcelBehaviorCase>,
+  visiting = new Set<string>(),
+): boolean {
+  if (behavior.call.fn !== "sum-of-cases") return false;
+  if (visiting.has(behavior.id)) return true;
+  const next = new Set(visiting).add(behavior.id);
+  return behavior.call.caseIds.some((id) => {
+    const referenced = behaviorsById.get(id);
+    return referenced ? hasBehaviorCycle(referenced, behaviorsById, next) : false;
+  });
+}
+
+function validateExcelGuide(
+  document: ContentDocument,
+  entry: ExcelGuideEntry,
+  push: (finding: ValidationFinding) => void,
+): void {
+  const methods = [
+    entry.support.primary,
+    ...entry.support.fallbacks.map(({ method }) => method),
+  ];
+  const releases = supportedReleases(entry.support);
+  if (
+    releases.available.length + releases.unverified.length === 0 ||
+    methods.some(
+      ({ formula, procedures }) => formula === undefined && procedures.length === 0,
+    )
+  ) {
+    push(
+      makeFinding(
+        document,
+        "CONTENT-EXCEL-001",
+        "support",
+        "各方法には数式または手順が必要で、少なくとも1つのExcel版で表示できる必要があります",
+        entry.id,
+      ),
+    );
+  }
+
+  const hasUnavailableRelease = EXCEL_RELEASES.some(
+    (release) => selectExcelMethod(entry.support, release).availability === "unavailable",
+  );
+  const inconsistentFallback = entry.support.fallbacks.some(
+    ({ method, whenMissing }) =>
+      whenMissing.some(
+        (capability) =>
+          !entry.support.primary.requires.includes(capability) ||
+          method.requires.includes(capability),
+      ),
+  );
+  if (
+    (hasUnavailableRelease && !nonBlank(entry.support.noFallbackReason)) ||
+    inconsistentFallback
+  ) {
+    push(
+      makeFinding(
+        document,
+        "CONTENT-EXCEL-002",
+        "support.fallbacks",
+        "代替不能版の理由と、代替が回避する機能の宣言を整合させてください",
+        entry.id,
+      ),
+    );
+  }
+
+  for (const [methodIndex, method] of methods.entries()) {
+    const argumentsList = method.formula?.arguments ?? [];
+    const duplicateArgumentIds = duplicateValues(argumentsList.map(({ id }) => id));
+    if (
+      duplicateArgumentIds.length > 0 ||
+      argumentsList.some(
+        ({ match, occurrence }) =>
+          countOccurrences(method.formula?.text ?? "", match) < (occurrence ?? 1),
+      )
+    ) {
+      push(
+        makeFinding(
+          document,
+          "CONTENT-EXCEL-003",
+          `support.methods.${methodIndex}.formula.arguments`,
+          "数式の引数ラベルは重複しないIDを持ち、指定箇所が数式内に存在する必要があります",
+          entry.id,
+        ),
+      );
+    }
+    for (const [procedureIndex, procedure] of method.procedures.entries()) {
+      if (
+        procedure.steps.some(
+          ({ uiPath }) =>
+            uiPath?.englishLabels !== undefined &&
+            uiPath.labels.length !== uiPath.englishLabels.length,
+        )
+      ) {
+        push(
+          makeFinding(
+            document,
+            "CONTENT-EXCEL-004",
+            `support.methods.${methodIndex}.procedures.${procedureIndex}.steps.uiPath`,
+            "日本語版と英語版のUI経路は同じ要素数で指定してください",
+            entry.id,
+          ),
+        );
+      }
+    }
+  }
+
+  if (
+    entry.kind === "operation" &&
+    (!entry.support.primary.procedures.some(({ route }) => route === "shortcut") ||
+      !entry.support.primary.procedures.some(({ route }) => route === "ribbon"))
+  ) {
+    push(
+      makeFinding(
+        document,
+        "CONTENT-EXCEL-004",
+        "support.primary.procedures",
+        "操作ガイドにはショートカットとリボンの両経路が必要です",
+        entry.id,
+      ),
+    );
+  }
+
+  const referenceIds = new Set(entry.references.map(({ id }) => id));
+  const behaviorsById = new Map(entry.behaviors.map((behavior) => [behavior.id, behavior]));
+  for (const [index, behavior] of entry.behaviors.entries()) {
+    const missingCaseReference =
+      behavior.call.fn === "sum-of-cases" &&
+      behavior.call.caseIds.some((id) => !behaviorsById.has(id));
+    if (
+      behavior.evidence.sourceRefIds.some((id) => !referenceIds.has(id)) ||
+      (behavior.evidence.status === "verified" &&
+        (behavior.evidence.verifiedOn?.length ?? 0) === 0) ||
+      missingCaseReference ||
+      hasBehaviorCycle(behavior, behaviorsById)
+    ) {
+      push(
+        makeFinding(
+          document,
+          "CONTENT-EXCEL-005",
+          `behaviors.${index}.evidence`,
+          "挙動事例の出所、実機確認記録、事例参照を解決してください",
+          entry.id,
+          behavior.id,
+        ),
+      );
+    }
+    if (
+      !/^[A-Za-z]+[1-9][0-9]*$/u.test(behavior.anchor) ||
+      (behavior.call.fn === "ISBLANK" && behavior.call.index >= behavior.range.length)
+    ) {
+      push(
+        makeFinding(
+          document,
+          "CONTENT-EXCEL-007",
+          `behaviors.${index}.range`,
+          "anchorはA1形式とし、ISBLANKのindexをrange内に収めてください",
+          entry.id,
+          behavior.id,
+        ),
+      );
+    }
+  }
+
+  const invalidPlacement =
+    entry.kind === "toolpak"
+      ? !entry.id.startsWith("toolpak:") || !entry.support.toolpakPath?.length
+      : !entry.id.startsWith("excel:");
+  if (invalidPlacement) {
+    push(
+      makeFinding(
+        document,
+        "CONTENT-EXCEL-006",
+        "kind",
+        "toolpakはtoolpak:接頭辞とtoolpakPath、それ以外はexcel:接頭辞が必要です",
+        entry.id,
+      ),
+    );
+  }
 }
 
 function validateLesson(
@@ -599,16 +827,15 @@ export function validateContentDocuments(
   }
 
   const ids = new Set<string>(options.knownIds ?? []);
-  const excelIds = new Set<string>();
   const referenceIds = new Set<string>();
   for (const entry of entries) {
     ids.add(entry.id);
     if (isMethodEntry(entry)) {
-      entry.excel.forEach((item) => excelIds.add(item.id));
+      entry.references.forEach((item) => referenceIds.add(item.id));
+    } else if (isExcelGuideEntry(entry)) {
       entry.references.forEach((item) => referenceIds.add(item.id));
     }
   }
-  excelIds.forEach((id) => ids.add(id));
   referenceIds.forEach((id) => ids.add(id));
 
   const duplicateGroups = new Map<
@@ -674,12 +901,20 @@ export function validateContentDocuments(
           "avoidWhen",
           "companions",
           "alternatives",
-          "excel",
+          "excelIds",
           "formulas",
           "caseIds",
           "references",
         ]
-      : [
+      : isExcelGuideEntry(entry)
+        ? [
+            "aliases",
+            "searchTerms",
+            "purposes",
+            "caveats",
+            "references",
+          ]
+        : [
           "prediction.options",
           "simulation.controls",
           "metrics",
@@ -802,21 +1037,6 @@ export function validateContentDocuments(
     }
 
     if (isMethodEntry(entry)) {
-      const needsExcel = entry.kind === "excel-function" || entry.kind === "toolpak";
-      if (
-        (needsExcel && entry.excel.length === 0) ||
-        entry.excel.some((item) => item.versions.length === 0)
-      ) {
-        push(
-          makeFinding(
-            document,
-            "CONTENT-EXCEL-001",
-            "excel.versions",
-            "Excel対応バージョンが空です。excel-2016 または microsoft-365 を指定してください",
-            entry.id,
-          ),
-        );
-      }
       if (
         entry.risks.length === 0 ||
         entry.risks.some(
@@ -904,6 +1124,8 @@ export function validateContentDocuments(
         owners.add(entry.id);
         searchOwners.set(normalized, owners);
       }
+    } else if (isExcelGuideEntry(entry)) {
+      validateExcelGuide(document, entry, push);
     } else {
       validateLesson(document, entry, methodsById, push);
       if (!nonBlank(entry.accessibilitySummary)) {
@@ -1024,14 +1246,23 @@ export function buildSearchDocuments(entries: readonly ContentEntry[]) {
           searchTerms: entry.searchTerms,
           summary: entry.summary,
         }
-      : {
+      : isExcelGuideEntry(entry)
+        ? {
+            id: entry.id,
+            name: entry.name,
+            subtitle: entry.subtitle,
+            aliases: entry.aliases,
+            searchTerms: [...entry.searchTerms, ...entry.purposes],
+            summary: entry.summary,
+          }
+        : {
           id: entry.id,
           name: entry.name,
           subtitle: entry.subtitle,
           aliases: [],
           searchTerms: [entry.question],
           summary: entry.conclusion.takeaways.join(" "),
-        },
+          },
   );
 }
 

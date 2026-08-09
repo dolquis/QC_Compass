@@ -1,0 +1,185 @@
+.excel-workshop {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.excel-workshop__hero,
+.excel-workshop__controls,
+.excel-workshop__detail,
+.excel-workshop__items {
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: var(--color-surface);
+}
+
+.excel-workshop__hero,
+.excel-workshop__detail {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.excel-workshop__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin-block: 1rem;
+  padding: 1rem;
+}
+
+.excel-workshop__controls label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: min(100%, 16rem);
+  font-weight: 700;
+}
+
+.excel-workshop__controls select,
+.excel-workshop__controls input,
+.count-lab select,
+.count-lab input {
+  min-height: 2.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.excel-workshop__settings-status {
+  min-height: 1.5em;
+  color: var(--color-muted);
+}
+
+.excel-workshop__layout {
+  display: grid;
+  grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 2fr);
+  gap: 1rem;
+}
+
+.excel-workshop__items {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.excel-workshop__items button {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0.8rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.excel-workshop__items button:hover,
+.excel-workshop__items button.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.excel-workshop__items span,
+.excel-workshop__detail p {
+  color: var(--color-muted);
+}
+
+.availability {
+  border-left: 0.35rem solid var(--color-accent);
+  padding: 0.7rem 1rem;
+  background: var(--color-accent-soft);
+}
+
+.excel-formula__copy-row,
+.count-lab__results article > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.excel-formula code,
+.count-lab__results code {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.excel-formula button,
+.count-lab__results button {
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  padding-inline: 1rem;
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.excel-formula__arguments,
+.count-lab__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.argument-token,
+.count-lab__results article,
+.excel-workshop__caveats {
+  border-radius: 0.75rem;
+  padding: 0.85rem;
+  background: var(--color-canvas);
+}
+
+.argument-token {
+  display: grid;
+  gap: 0.25rem;
+  border-left: 0.4rem solid var(--argument-color, var(--color-accent));
+}
+
+.argument-token--arg-1 { --argument-color: #2472c8; }
+.argument-token--arg-2 { --argument-color: #a844a0; }
+.argument-token--arg-3 { --argument-color: #087f5b; }
+.argument-token--arg-4 { --argument-color: #9c5b00; }
+
+.excel-procedure li {
+  margin-block: 0.65rem;
+}
+
+.excel-procedure kbd,
+.ui-path {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  border-radius: 0.35rem;
+  padding: 0.2rem 0.45rem;
+  background: var(--color-canvas);
+}
+
+.count-lab__table-wrap {
+  overflow-x: auto;
+}
+
+.count-lab table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.count-lab th,
+.count-lab td {
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.55rem;
+  text-align: left;
+}
+
+@media (max-width: 760px) {
+  .excel-workshop__layout {
+    grid-template-columns: 1fr;
+  }
+}
