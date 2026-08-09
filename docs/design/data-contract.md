@@ -1,7 +1,7 @@
 ---
 title: "データ契約 spec — コンテンツスキーマ v0 と AnalysisResult"
-version: "0.4-draft"
-date: "2026-08-02"
+version: "0.5-draft"
+date: "2026-08-09"
 language: "ja-JP"
 status: "living"
 ---
@@ -204,7 +204,7 @@ export interface MethodEntry {
 
   companions: RelationRef[];  // 相棒となる手法
   alternatives: RelationRef[];// 代替手法
-  excel: ExcelSupport[];
+  excelIds: ExcelGuideId[];
   formulas: FormulaDefinition[];
 
   caseIds: CaseId[];          // 関連相談ケース
@@ -217,10 +217,8 @@ export interface MethodEntry {
   accessibilitySummary?: string;
   contentVersion: string;
 }
-// S1-D3 は `excel: ExcelSupport[]` を `excelIds: ExcelGuideId[]` へ置き換える
-// （`docs/design/s1-d3-excel-workshop-spec.md` 4.3）。
 // Excel 工房の項目は独立したコンテンツ種別 `ExcelGuideEntry` になり、
-// `content/excel/` と `content/toolpak/` に実体を置く。
+// `content/excel/` と `content/toolpak/` に実体を置く（S1-D3 4.2、4.3）。
 ```
 
 ### 4.3 要件 8.1 の必須項目との対応
@@ -355,21 +353,14 @@ export interface RelationRef {
 }
 
 export type ExcelVersion = "excel-2016" | "microsoft-365";
+export type ExcelGuideId = `excel:${string}` | `toolpak:${string}`;
+export type ExcelRelease =
+  | "excel-2016" | "excel-2019" | "excel-2021" | "excel-2024"
+  | "microsoft-365";
 
-export interface ExcelSupport {
-  id: string;
-  versions: ExcelVersion[];
-  formula?: string;        // コピー用数式
-  toolpakPath?: string[];  // Excel 分析ツールのメニュー経路
-  steps: string[];
-  fallback?: string;       // 動的配列関数が使えない場合の代替
-  caveats: string[];       // 読み違えやすい項目
-}
-// S1-D3 は `ExcelSupport` を再定義する
-// （`docs/design/s1-d3-excel-workshop-spec.md` 5.1）。
-// 版の列挙 `versions` をやめ、手順・数式・代替を `ExcelMethod` /
-// `ExcelProcedure` / `ExcelFormula` / `ExcelFallback` へ分ける。必要な機能は
-// 項目ではなく方法ごとに `ExcelMethod.requires` として持ち、対応版はそこから導出する。
+// ExcelGuideEntry と ExcelSupport、ExcelMethod、ExcelProcedure、ExcelFormula、
+// ExcelFallback、ExcelBehaviorCase の確定契約は S1-D3 4.2、5 章、8 章を参照する。
+// 対応版は ExcelMethod.requires と機能対応表から導出し、原稿には列挙しない。
 
 export interface ReferenceEntry {
   id: ReferenceId;
@@ -382,7 +373,7 @@ export interface ReferenceEntry {
 }
 
 export interface ExcelGuideRef {
-  excelId: string;         // MethodEntry.excel[].id
+  excelId: ExcelGuideId;   // MethodEntry.excelIds の参照先
   methodId: MethodId;
   note?: string;
 }
@@ -609,8 +600,8 @@ severity の 3 段階は次の意味を持つ。
 | # | ゲート | 対象 | 合格条件 | severity | コード |
 |---|---|---|---|---|---|
 | 1 | 必須項目欠落 | Method、Lesson | 4.3 と 4.4 の必須フィールドが存在し、文字列が空白のみでなく、必須配列が 1 件以上である | error | `CONTENT-REQ-001` |
-| 2 | 存在しない関連 ID | 全 ID 参照 | `companions`、`alternatives`、`caseIds`、`lessonIds`、`recipeIds`、`methodIds`、`datasetId`、`sourceRefIds`、`excelId` の参照先がコンテンツ集合に存在する | error | `CONTENT-REF-001` |
-| 3 | Excel 対応バージョン未指定 | `excel[]` | `kind` が `excel-function` または `toolpak`、あるいは `excel` が 1 件以上のとき、各要素の `versions` が 1 件以上である | error | `CONTENT-EXCEL-001` |
+| 2 | 存在しない関連 ID | 全 ID 参照 | `companions`、`alternatives`、`caseIds`、`lessonIds`、`recipeIds`、`methodIds`、`datasetId`、`sourceRefIds`、`excelIds` の参照先がコンテンツ集合に存在する | error | `CONTENT-REF-001` |
+| 3 | Excel 対応バージョン未指定 | `ExcelGuideEntry` | `primary` と全代替が `requires` を持ち、対応版が空でなく、各方法に数式または手順がある | error | `CONTENT-EXCEL-001` |
 | 4 | 弱点、リスク未記入 | `risks[]` | 1 件以上あり、各要素の `statement` と `mitigation` が空でない | error | `CONTENT-RISK-001` |
 | 5 | 相棒手法未登録 | `companions[]` | 1 件以上あり、自己参照を含まず、各 `reason` が空でない | error | `CONTENT-PAIR-001` |
 | 6 | 参考資料未登録 | `references[]`、`formulas[]` | `references` が 1 件以上あり、全 `sourceRefIds` が `references` の `id` 集合に含まれる | error | `CONTENT-SRC-001` |
@@ -632,9 +623,9 @@ S1-D2（`docs/design/s1-d2-lesson-template-spec.md` 9.1）は教材テンプレ�
 `CONTENT-LESSON-001`（本文の見出し構成）、`CONTENT-LESSON-002`（観察文の 3 要素が空白のみでない）、`CONTENT-REF-002`（教材内部の `metric` と `controlId` の解決）、`CONTENT-DUP-002`（教材内の識別子の一意性）、`CONTENT-HUMOR-004`（要素のネタ濃度）、`CONTENT-PIT-001`（参照カルテの `risks`）である。
 ゲート 2 が扱うのはコンテンツ間の ID 参照までであり、教材内部の識別子の解決と一意性は `CONTENT-REF-002` と `CONTENT-DUP-002` が担う。
 
-S1-D3（`docs/design/s1-d3-excel-workshop-spec.md` 10.1）はゲート 3 を再定義し、Excel 工房の検査として 5 件を追加する。
-再定義後のゲート 3 は、版の列挙ではなく機能フラグ `support.requires` の存在と、そこから導出した対応版が空でないことを見る。
-追加分は `CONTENT-EXCEL-002`（バージョン別代替の欠落）、`CONTENT-EXCEL-003`（引数ラベルと数式の不一致）、`CONTENT-EXCEL-004`（操作手順の経路欠落）、`CONTENT-EXCEL-005`（挙動事例の出所欠落）、`CONTENT-EXCEL-006`（種別と置き場の不一致）であり、いずれも error である。
+S1-D3（`docs/design/s1-d3-excel-workshop-spec.md` 10.1）はゲート 3 を再定義し、Excel 工房の検査として 6 件を追加する。
+再定義後のゲート 3 は、版の列挙ではなく各方法の機能フラグ `requires` の存在と、そこから導出した対応版が空でないことを見る。
+追加分は `CONTENT-EXCEL-002`（バージョン別代替の欠落）、`CONTENT-EXCEL-003`（引数ラベルと数式の不一致）、`CONTENT-EXCEL-004`（操作手順の経路欠落）、`CONTENT-EXCEL-005`（挙動事例の出所欠落）、`CONTENT-EXCEL-006`（種別と置き場の不一致）、`CONTENT-EXCEL-007`（挙動事例のセル参照不整合）であり、いずれも error である。
 あわせてゲート 2 の解決対象へ `MethodEntry.excelIds` を、ゲート 8 の対象へ `ExcelGuideEntry` を加える。
 
 S1-D4（`docs/design/s1-d4-distribution-chart-spec.md` 9 章）は図の宣言の検査として 2 件を追加する。
@@ -1292,3 +1283,4 @@ S0-D3 は完了し、成果物は `docs/design/s0-d3-golden-test-spec.md` と
 | 0.2-draft | 2026年7月27日 | S0-D3（DEV-646）の指摘 3 件を反映。7.3 へ `STAT-DF-002`（複合結果の一部だけが `null` になる場合の診断）を追加し、書式に適合していなかった `STAT-N-001` を `STAT-SIZE-001` へ改称して閾値 30 を暫定で明記。7.2 へ `GOLD` ドメインを追加 |
 | 0.3-draft | 2026年7月30日 | DEV-651 の受入条件に合わせ、IQR を S0 の `DescriptiveSummary` へ追加。Hyndman–Fan type 7 の定義指定、`content/known-ids.yml` による未実装コンテンツ ID の参照解決を追加 |
 | 0.4-draft | 2026年8月2日 | OD-008 と OD-009 の消化（2026年8月2日、オーナー条件付き承認）を反映。4.6 の `decimals` の説明を「規則 B が入るまで必須維持」へ改め、11 章の 2 行を消化済みとして各 spec への参照に差し替えた。型そのものの変更はない |
+| 0.5-draft | 2026年8月9日 | DEV-702 の実装に合わせ、`MethodEntry.excelIds`、Excel 工房の確定契約への参照、`CONTENT-EXCEL-001` から `007` までの品質ゲートを現行スキーマへ同期 |

@@ -1,3 +1,5 @@
+import type { ExcelRelease } from "@qc-compass/content-schema";
+
 export type FormulaLevel = "none" | "diagram" | "practical" | "detailed";
 
 export const DEFAULT_FORMULA_LEVEL: FormulaLevel = "diagram";
@@ -7,6 +9,11 @@ export const SETTINGS_SAVE_DEBOUNCE_MS = 300;
 export interface FormulaLevelSettingsStorage {
   load(): Promise<FormulaLevel>;
   save(formulaLevel: FormulaLevel): Promise<void>;
+}
+
+export interface ExcelReleaseSettingsStorage {
+  load(): Promise<ExcelRelease>;
+  save(release: ExcelRelease): Promise<void>;
 }
 
 interface SettingsRecord {
@@ -28,6 +35,7 @@ const DATABASE_NAME = "qc-compass-db";
 const DATABASE_VERSION = 1;
 const SETTINGS_STORE = "settings";
 const FORMULA_LEVEL_KEY = "formula-level";
+const EXCEL_RELEASE_KEY = "excel-release";
 const SETTINGS_OPERATION_TIMEOUT_MS = 3_000;
 
 function isFormulaLevel(value: unknown): value is FormulaLevel {
@@ -36,6 +44,16 @@ function isFormulaLevel(value: unknown): value is FormulaLevel {
     value === "diagram" ||
     value === "practical" ||
     value === "detailed"
+  );
+}
+
+function isExcelRelease(value: unknown): value is ExcelRelease {
+  return (
+    value === "excel-2016" ||
+    value === "excel-2019" ||
+    value === "excel-2021" ||
+    value === "excel-2024" ||
+    value === "microsoft-365"
   );
 }
 
@@ -252,3 +270,68 @@ export function createBrowserFormulaLevelSettingsStorage(
 
 export const browserFormulaLevelSettingsStorage =
   createBrowserFormulaLevelSettingsStorage();
+
+async function loadExcelRelease(
+  factory: IDBFactory | undefined,
+): Promise<ExcelRelease> {
+  const database = await openDatabase(factory);
+  try {
+    const transaction = database.transaction(SETTINGS_STORE, "readonly");
+    const [record] = await Promise.all([
+      requestResult<SettingsRecord | undefined>(
+        transaction.objectStore(SETTINGS_STORE).get(EXCEL_RELEASE_KEY),
+      ),
+      transactionCompletion(transaction),
+    ]);
+    return isExcelRelease(record?.value) ? record.value : "excel-2016";
+  } catch (cause) {
+    throw storageError(cause);
+  } finally {
+    database.close();
+  }
+}
+
+async function saveExcelRelease(
+  factory: IDBFactory | undefined,
+  release: ExcelRelease,
+): Promise<void> {
+  const database = await openDatabase(factory);
+  try {
+    const transaction = database.transaction(SETTINGS_STORE, "readwrite");
+    await Promise.all([
+      requestResult(
+        transaction.objectStore(SETTINGS_STORE).put({
+          key: EXCEL_RELEASE_KEY,
+          value: release,
+        } satisfies SettingsRecord),
+      ),
+      transactionCompletion(transaction),
+    ]);
+  } catch (cause) {
+    throw storageError(cause);
+  } finally {
+    database.close();
+  }
+}
+
+export function createBrowserExcelReleaseSettingsStorage(
+  factory: IDBFactory | undefined = globalThis.indexedDB,
+  options: SettingsStorageOptions = {},
+): ExcelReleaseSettingsStorage {
+  const operationTimeoutMs =
+    options.operationTimeoutMs ?? SETTINGS_OPERATION_TIMEOUT_MS;
+  let saveQueue = Promise.resolve();
+  return {
+    load: () => withTimeout(loadExcelRelease(factory), operationTimeoutMs),
+    save: (release) => {
+      const result = saveQueue.then(() =>
+        withTimeout(saveExcelRelease(factory, release), operationTimeoutMs),
+      );
+      saveQueue = result.catch(() => undefined);
+      return result;
+    },
+  };
+}
+
+export const browserExcelReleaseSettingsStorage =
+  createBrowserExcelReleaseSettingsStorage();

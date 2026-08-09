@@ -20,7 +20,7 @@
   "avoidWhen": ["全観測値の大きさを反映した中心が必要な場合"],
   "companions": [{"targetId": "method:mean", "reason": "全観測値を使う中心と比較できます。"}],
   "alternatives": [{"targetId": "method:mean", "reason": "値の総量を反映する中心が必要な場合に使います。"}],
-  "excel": [{"id": "excel:median", "versions": ["excel-2016", "microsoft-365"], "formula": "=MEDIAN(A2:A8)", "steps": ["数値範囲を指定します。"], "caveats": ["偶数件では中央2値の平均になります。"]}],
+  "excelIds": ["excel:median"],
   "formulas": [{"id": "formula:median", "label": "中央値", "notation": "plain", "levels": {"none": "並べたときの真ん中です。", "diagram": "両端から同じ数だけ取り除いて残る中央です。", "practical": "median(x)", "detailed": "偶数件では中央2値の算術平均を取ります。"}, "variables": [{"symbol": "x", "meaning": "観測値"}], "sourceRefIds": ["ref:nist-median"]}],
   "caseIds": ["case:mean-median"],
   "lessonIds": ["lesson:mean-vs-median"],

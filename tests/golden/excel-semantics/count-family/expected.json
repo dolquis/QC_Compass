@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "software": "Microsoft Excel",
+    "version": "公開ドキュメント準拠",
+    "references": [
+      "https://learn.microsoft.com/office/vba/api/excel.worksheetfunction.count",
+      "https://learn.microsoft.com/office/vba/api/excel.worksheetfunction.counta",
+      "https://learn.microsoft.com/office/vba/api/excel.worksheetfunction.countblank"
+    ],
+    "tolerance": "exact integer"
+  },
+  "range": [
+    { "kind": "number", "value": 10 },
+    { "kind": "number", "value": 20 },
+    { "kind": "text-number", "value": "30" },
+    { "kind": "text", "value": "不良" },
+    { "kind": "blank" },
+    { "kind": "empty-string-formula" },
+    { "kind": "space", "value": " " }
+  ],
+  "cases": [
+    { "id": "count", "call": { "fn": "COUNT" }, "expected": { "kind": "number", "value": 2 } },
+    { "id": "counta", "call": { "fn": "COUNTA" }, "expected": { "kind": "number", "value": 6 } },
+    { "id": "countblank", "call": { "fn": "COUNTBLANK" }, "expected": { "kind": "number", "value": 2 } },
+    { "id": "counta-plus-countblank", "call": { "fn": "sum-of-cases", "caseIds": ["counta", "countblank"] }, "expected": { "kind": "number", "value": 8 } },
+    { "id": "sum", "call": { "fn": "SUM" }, "expected": { "kind": "number", "value": 30 } }
+  ]
+}

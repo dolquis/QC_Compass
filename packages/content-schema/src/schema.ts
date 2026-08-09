@@ -10,6 +10,9 @@ export const lessonIdSchema = z.string().regex(/^lesson:[a-z0-9]+(?:-[a-z0-9]+)*
 export const recipeIdSchema = z.string().regex(/^recipe:[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const caseIdSchema = z.string().regex(/^case:[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const datasetIdSchema = z.string().regex(/^dataset:[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const excelGuideIdSchema = z
+  .string()
+  .regex(/^(?:excel|toolpak):[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const referenceIdSchema = z.string().regex(/^ref:[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const assumptionIdSchema = z.string().regex(/^assume:[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
@@ -31,6 +34,13 @@ export const contentCategorySchema = z.enum([
   "own-data",
   "safety",
 ]);
+
+const titleFields = {
+  name: z.string(),
+  funTitle: z.string().optional(),
+  subtitle: z.string(),
+  humorLevel: humorLevelSchema,
+};
 
 export const columnTypeSchema = z.enum([
   "number",
@@ -72,6 +82,8 @@ export const statisticKeySchema = z.enum([
   "descriptive-summary",
 ]);
 
+// DefinitionOptions の数値計算モード専用。Excel 工房の表示版は
+// excelReleaseSchema を使い、この型を広げない。
 export const excelVersionSchema = z.enum(["excel-2016", "microsoft-365"]);
 export const definitionOptionsSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("general") }).strict(),
@@ -112,18 +124,6 @@ export const relationRefSchema = z
   .object({ targetId: methodIdSchema, reason: z.string() })
   .strict();
 
-export const excelSupportSchema = z
-  .object({
-    id: z.string().regex(/^excel:[a-z0-9]+(?:-[a-z0-9]+)*$/),
-    versions: z.array(excelVersionSchema),
-    formula: z.string().optional(),
-    toolpakPath: z.array(z.string()).optional(),
-    steps: z.array(z.string()),
-    fallback: z.string().optional(),
-    caveats: z.array(z.string()),
-  })
-  .strict();
-
 export const referenceEntrySchema = z
   .object({
     id: referenceIdSchema,
@@ -133,6 +133,196 @@ export const referenceEntrySchema = z
     locator: z.string().optional(),
     url: z.url().optional(),
     accessedAt: z.iso.date().optional(),
+  })
+  .strict();
+
+export const excelReleaseSchema = z.enum([
+  "excel-2016",
+  "excel-2019",
+  "excel-2021",
+  "excel-2024",
+  "microsoft-365",
+]);
+
+export const excelCapabilityIdSchema = z.enum([
+  "dynamic-array",
+  "xlookup",
+  "let",
+  "lambda",
+  "text-join-ifs",
+  "text-array",
+  "analysis-toolpak",
+]);
+
+export const excelAvailabilitySchema = z.enum([
+  "available",
+  "unavailable",
+  "unverified",
+]);
+
+export const excelKeyStrokeSchema = z
+  .object({
+    modifiers: z.array(z.enum(["ctrl", "alt", "shift", "win"])),
+    key: z.string().min(1),
+    readingLabel: z.string().optional(),
+  })
+  .strict();
+
+export const excelUiPathSchema = z
+  .object({
+    labels: z.array(z.string().min(1)).min(1),
+    englishLabels: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+
+export const excelStepSchema = z
+  .object({
+    text: z.string().min(1),
+    keys: z.array(excelKeyStrokeSchema).optional(),
+    uiPath: excelUiPathSchema.optional(),
+  })
+  .strict();
+
+export const excelProcedureSchema = z
+  .object({
+    id: z.string().min(1),
+    route: z.enum(["shortcut", "ribbon", "dialog", "toolpak"]),
+    label: z.string().min(1),
+    steps: z.array(excelStepSchema).min(1),
+  })
+  .strict();
+
+export const excelArgumentLabelSchema = z
+  .object({
+    id: z.string().min(1),
+    match: z.string().min(1),
+    occurrence: positiveInteger.optional(),
+    role: z.string().min(1),
+    description: z.string().min(1),
+    colorToken: z.enum(["arg-1", "arg-2", "arg-3", "arg-4"]),
+  })
+  .strict();
+
+export const excelFormulaSchema = z
+  .object({
+    text: z.string().min(1),
+    copyText: z.string().optional(),
+    arguments: z.array(excelArgumentLabelSchema),
+    localeNote: z.string().optional(),
+  })
+  .strict();
+
+export const excelMethodSchema = z
+  .object({
+    id: z.string().min(1),
+    label: z.string().min(1),
+    requires: z.array(excelCapabilityIdSchema),
+    formula: excelFormulaSchema.optional(),
+    procedures: z.array(excelProcedureSchema),
+    resultCheck: z.string().min(1),
+  })
+  .strict();
+
+export const excelFallbackSchema = z
+  .object({
+    id: z.string().min(1),
+    method: excelMethodSchema,
+    whenMissing: z.array(excelCapabilityIdSchema),
+    differenceNote: z.string().min(1),
+  })
+  .strict();
+
+export const excelSupportSchema = z
+  .object({
+    primary: excelMethodSchema,
+    fallbacks: z.array(excelFallbackSchema),
+    noFallbackReason: z.string().optional(),
+    toolpakPath: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+
+export const excelErrorValueSchema = z.enum([
+  "#N/A",
+  "#DIV/0!",
+  "#VALUE!",
+  "#REF!",
+  "#NAME?",
+  "#NUM!",
+  "#NULL!",
+]);
+
+export const excelCellValueSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("number"), value: z.number() }).strict(),
+  z.object({ kind: z.literal("text"), value: z.string() }).strict(),
+  z.object({ kind: z.literal("text-number"), value: z.string() }).strict(),
+  z.object({ kind: z.literal("blank") }).strict(),
+  z.object({ kind: z.literal("empty-string-formula") }).strict(),
+  z.object({ kind: z.literal("space"), value: z.string() }).strict(),
+  z.object({ kind: z.literal("error"), value: excelErrorValueSchema }).strict(),
+]);
+
+export const excelBehaviorCallSchema = z.discriminatedUnion("fn", [
+  z.object({ fn: z.enum(["COUNT", "COUNTA", "COUNTBLANK", "SUM", "AVERAGE"]) }).strict(),
+  z.object({ fn: z.literal("COUNTIF"), criteria: z.string() }).strict(),
+  z.object({ fn: z.literal("ISBLANK"), index: nonNegativeInteger }).strict(),
+  z.object({ fn: z.literal("sum-of-cases"), caseIds: z.array(z.string()).min(1) }).strict(),
+]);
+
+export const excelBehaviorResultSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("number"), value: z.number() }).strict(),
+  z.object({ kind: z.literal("text"), value: z.string() }).strict(),
+  z.object({ kind: z.literal("boolean"), value: z.boolean() }).strict(),
+  z.object({ kind: z.literal("error"), value: excelErrorValueSchema }).strict(),
+]);
+
+export const excelEvidenceSchema = z
+  .object({
+    status: z.enum(["documented", "verified"]),
+    sourceRefIds: z.array(referenceIdSchema).min(1),
+    verifiedOn: z
+      .array(
+        z
+          .object({ release: excelReleaseSchema, date: z.iso.date() })
+          .strict(),
+      )
+      .optional(),
+  })
+  .strict();
+
+export const excelBehaviorCaseSchema = z
+  .object({
+    id: z.string().min(1),
+    label: z.string().min(1),
+    call: excelBehaviorCallSchema,
+    anchor: z.string().min(1),
+    range: z.array(excelCellValueSchema).min(1),
+    expected: excelBehaviorResultSchema,
+    reading: z.string().min(1),
+    evidence: excelEvidenceSchema,
+  })
+  .strict();
+
+export const excelGuideEntrySchema = z
+  .object({
+    schemaVersion: z.literal("0"),
+    id: excelGuideIdSchema,
+    kind: z.enum(["function", "operation", "toolpak"]),
+    category: contentCategorySchema,
+    ...titleFields,
+    aliases: z.array(z.string()),
+    searchTerms: z.array(z.string()),
+    summary: z.string().min(1),
+    purposes: z.array(z.string().min(1)).min(1),
+    support: excelSupportSchema,
+    behaviors: z.array(excelBehaviorCaseSchema),
+    sampleDatasetId: datasetIdSchema.optional(),
+    methodIds: z.array(methodIdSchema),
+    caveats: z.array(z.string().min(1)).min(1),
+    references: z.array(referenceEntrySchema).min(1),
+    accessibilitySummary: z.string().min(1),
+    difficulty: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    estimatedMinutes: positiveInteger,
+    contentVersion: z.string(),
   })
   .strict();
 
@@ -162,13 +352,6 @@ export const formulaDefinitionSchema = z
   })
   .strict();
 
-const titleFields = {
-  name: z.string(),
-  funTitle: z.string().optional(),
-  subtitle: z.string(),
-  humorLevel: humorLevelSchema,
-};
-
 export const methodEntrySchema = z
   .object({
     schemaVersion: z.literal("0"),
@@ -188,7 +371,7 @@ export const methodEntrySchema = z
     avoidWhen: z.array(z.string()),
     companions: z.array(relationRefSchema),
     alternatives: z.array(relationRefSchema),
-    excel: z.array(excelSupportSchema),
+    excelIds: z.array(excelGuideIdSchema),
     formulas: z.array(formulaDefinitionSchema),
     caseIds: z.array(caseIdSchema),
     lessonIds: z.array(lessonIdSchema),
@@ -446,6 +629,7 @@ export const interactiveLessonSchema = z
 export const contentEntrySchema = z.union([
   methodEntrySchema,
   interactiveLessonSchema,
+  excelGuideEntrySchema,
 ]);
 
 export const gateExceptionFileSchema = z
@@ -489,6 +673,7 @@ export const knownContentIdFileSchema = z
 
 export type MethodEntry = z.infer<typeof methodEntrySchema>;
 export type InteractiveLesson = z.infer<typeof interactiveLessonSchema>;
+export type ExcelGuideEntry = z.infer<typeof excelGuideEntrySchema>;
 export type ContentEntry = z.infer<typeof contentEntrySchema>;
 export type GateExceptionFile = z.infer<typeof gateExceptionFileSchema>;
 export type SynonymFile = z.infer<typeof synonymFileSchema>;
@@ -497,10 +682,28 @@ export type ContentCategory = z.infer<typeof contentCategorySchema>;
 export type HumorLevel = z.infer<typeof humorLevelSchema>;
 export type StatisticKey = z.infer<typeof statisticKeySchema>;
 export type DefinitionOptions = z.infer<typeof definitionOptionsSchema>;
+export type ExcelRelease = z.infer<typeof excelReleaseSchema>;
+export type ExcelCapabilityId = z.infer<typeof excelCapabilityIdSchema>;
+export type ExcelAvailability = z.infer<typeof excelAvailabilitySchema>;
+export type ExcelMethod = z.infer<typeof excelMethodSchema>;
+export type ExcelSupport = z.infer<typeof excelSupportSchema>;
+export type ExcelBehaviorCase = z.infer<typeof excelBehaviorCaseSchema>;
+export type ExcelBehaviorCall = z.infer<typeof excelBehaviorCallSchema>;
+export type ExcelBehaviorResult = z.infer<typeof excelBehaviorResultSchema>;
+export type ExcelCellValue = z.infer<typeof excelCellValueSchema>;
+export type ReferenceEntry = z.infer<typeof referenceEntrySchema>;
 export type ObservationMessage = z.infer<typeof observationMessageSchema>;
 export type ObservationCondition = z.infer<typeof observationConditionSchema>;
 export type FlipCondition = z.infer<typeof flipConditionSchema>;
 
 export function isMethodEntry(entry: ContentEntry): entry is MethodEntry {
-  return "kind" in entry;
+  return entry.id.startsWith("method:");
+}
+
+export function isExcelGuideEntry(entry: ContentEntry): entry is ExcelGuideEntry {
+  return entry.id.startsWith("excel:") || entry.id.startsWith("toolpak:");
+}
+
+export function isInteractiveLesson(entry: ContentEntry): entry is InteractiveLesson {
+  return entry.id.startsWith("lesson:");
 }

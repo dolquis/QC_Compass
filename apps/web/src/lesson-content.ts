@@ -10,7 +10,7 @@ import meanSource from "../../../content/methods/mean.md?raw";
 import medianSource from "../../../content/methods/median.md?raw";
 import sampleStdDevSource from "../../../content/methods/sample-stddev.md?raw";
 
-function parseJsonFrontMatter<T>(source: string): T {
+export function parseJsonFrontMatter<T>(source: string): T {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(source);
   if (!match?.[1]) {
     throw new TypeError("教材の JSON front matter が見つかりません。");

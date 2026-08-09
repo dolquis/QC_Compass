@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   interactiveLessonSchema,
   methodEntrySchema,
+  type ExcelGuideEntry,
   type InteractiveLesson,
   type MethodEntry,
 } from "./index.ts";
@@ -65,15 +66,7 @@ const meanMethod: MethodEntry = {
   avoidWhen: ["極端な外れ値だけで判断したくない場合"],
   companions: [{ targetId: "method:median", reason: "外れ値への頑健性を比較します。" }],
   alternatives: [{ targetId: "method:median", reason: "順位に基づく中心を使います。" }],
-  excel: [
-    {
-      id: "excel:average",
-      versions: ["excel-2016", "microsoft-365"],
-      formula: "=AVERAGE(A2:A10)",
-      steps: ["数値範囲を指定します。"],
-      caveats: ["文字列は計算対象外です。"],
-    },
-  ],
+  excelIds: ["excel:average"],
   formulas: [
     {
       id: "formula:mean",
@@ -110,15 +103,7 @@ const medianMethod: MethodEntry = {
   searchTerms: ["中央"],
   companions: [{ targetId: "method:mean", reason: "代表値どうしを比較します。" }],
   alternatives: [{ targetId: "method:mean", reason: "全データを使う中心を確認します。" }],
-  excel: [
-    {
-      id: "excel:median",
-      versions: ["excel-2016", "microsoft-365"],
-      formula: "=MEDIAN(A2:A10)",
-      steps: ["数値範囲を指定します。"],
-      caveats: ["偶数件では中央2値の平均です。"],
-    },
-  ],
+  excelIds: ["excel:median"],
   formulas: [
     {
       id: "formula:median",
@@ -243,7 +228,13 @@ const lesson: InteractiveLesson = {
   contentVersion: "0.1.0",
 };
 
-const knownIds = ["case:mean", "recipe:basic", "dataset:mean-median"];
+const knownIds = [
+  "case:mean",
+  "recipe:basic",
+  "dataset:mean-median",
+  "excel:average",
+  "excel:median",
+];
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {
@@ -271,6 +262,62 @@ function validDocuments(): ContentDocument[] {
         "# 平均と中央値\n\n## 現場の相談\n\n外れ値を確認します。\n\n## 種明かし\n\n指標を組み合わせます。\n",
     },
   ];
+}
+
+function excelGuideDocument(
+  id: "excel:average" | "excel:median",
+  methodId: "method:mean" | "method:median",
+): ContentDocument {
+  const name = id === "excel:average" ? "AVERAGE 関数" : "MEDIAN 関数";
+  const entry: ExcelGuideEntry = {
+    schemaVersion: "0",
+    id,
+    kind: "function",
+    category: "excel-workshop",
+    name,
+    funTitle: "Excel 集計係",
+    subtitle: "数値範囲から代表値を求める",
+    humorLevel: 2,
+    aliases: [name.replace(" 関数", "")],
+    searchTerms: [name],
+    summary: `${name}を使います。`,
+    purposes: ["代表値をExcelで求めたい"],
+    support: {
+      primary: {
+        id: "primary",
+        label: name,
+        requires: [],
+        formula: {
+          text: id === "excel:average" ? "=AVERAGE(A1:A3)" : "=MEDIAN(A1:A3)",
+          arguments: [
+            {
+              id: "range",
+              match: "A1:A3",
+              role: "範囲",
+              description: "対象範囲",
+              colorToken: "arg-1",
+            },
+          ],
+        },
+        procedures: [],
+        resultCheck: "結果を確認します。",
+      },
+      fallbacks: [],
+    },
+    behaviors: [],
+    methodIds: [methodId],
+    caveats: ["対象範囲を確認します。"],
+    references: [{ id: "ref:nist", title: "NIST", publisher: "NIST" }],
+    accessibilitySummary: "数式と対象範囲を表示します。",
+    difficulty: 1,
+    estimatedMinutes: 5,
+    contentVersion: "0.1.0",
+  };
+  return {
+    relativePath: `content/excel/${id.replace("excel:", "")}.md`,
+    frontMatter: entry,
+    body: `# ${name}\n`,
+  };
 }
 
 function serializeMarkdown(document: ContentDocument): string {
@@ -326,12 +373,6 @@ describe("validateContentDocuments", () => {
       code: "CONTENT-REF-001",
       mutate: ([document]) => {
         frontMatter(document!).caseIds = ["case:missing"];
-      },
-    },
-    {
-      code: "CONTENT-EXCEL-001",
-      mutate: ([document]) => {
-        frontMatter(document!).excel[0]!.versions = [];
       },
     },
     {
@@ -638,18 +679,6 @@ describe("validateContentDocuments", () => {
     );
   });
 
-  it("Excel 手順が必須の kind では空の excel 配列を拒否する", () => {
-    const report = validateMutation(([document]) => {
-      const value = frontMatter(document!);
-      value.kind = "excel-function";
-      value.excel = [];
-    });
-
-    expect(report.findings.map((finding) => finding.code)).toContain(
-      "CONTENT-EXCEL-001",
-    );
-  });
-
   it("同じフィールドにある異なる数式違反を両方報告する", () => {
     const report = validateMutation(([document]) => {
       document!.body = "```latex\nx = 1\n```\n```qc-formula\nformula: formula:mean\n";
@@ -787,7 +816,12 @@ describe("validateContentDocuments", () => {
     temporaryDirectories.push(contentRoot);
     await mkdir(join(contentRoot, "methods"), { recursive: true });
     await mkdir(join(contentRoot, "lessons"), { recursive: true });
-    const documents = validDocuments();
+    await mkdir(join(contentRoot, "excel"), { recursive: true });
+    const documents = [
+      ...validDocuments(),
+      excelGuideDocument("excel:average", "method:mean"),
+      excelGuideDocument("excel:median", "method:median"),
+    ];
     await Promise.all(
       documents.map((document) =>
         writeFile(
@@ -807,7 +841,7 @@ describe("validateContentDocuments", () => {
     const report = await validateContentDirectory(contentRoot);
 
     expect(report.findings).toEqual([]);
-    expect(report.entries).toHaveLength(3);
+    expect(report.entries).toHaveLength(5);
     expect(validationExitCode(report, true)).toBe(0);
   });
 

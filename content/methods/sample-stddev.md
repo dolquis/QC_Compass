@@ -20,7 +20,7 @@
   "avoidWhen": ["極端な値を確認せず標準偏差だけでばらつきを判断する場合"],
   "companions": [{"targetId": "method:interquartile-range", "reason": "中央50%のばらつきと比較できます。"}],
   "alternatives": [{"targetId": "method:interquartile-range", "reason": "外れ値の影響を抑えたばらつきが必要な場合に使います。"}],
-  "excel": [{"id": "excel:stdev-s", "versions": ["excel-2016", "microsoft-365"], "formula": "=STDEV.S(A2:A8)", "steps": ["標本として扱う数値範囲を指定します。"], "caveats": ["母集団全体にはSTDEV.Pを使います。"]}],
+  "excelIds": ["excel:stdev-s"],
   "formulas": [{"id": "formula:sample-stddev", "label": "標本標準偏差", "notation": "unicode-math", "levels": {"none": "平均からの散らばりを元の単位で表します。", "diagram": "各値と平均の距離をまとめます。", "practical": "s = √(Σ(x−x̄)²/(n−1))", "detailed": "偏差平方和を自由度n−1で割り、平方根を取ります。"}, "variables": [{"symbol": "n", "meaning": "標本の件数"}], "sourceRefIds": ["ref:nist-stddev"]}],
   "caseIds": ["case:mean-median"],
   "lessonIds": ["lesson:mean-vs-median"],
