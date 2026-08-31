@@ -237,10 +237,12 @@ Dependabot PR の auto-merge は使用しない。
 `Migrated`（GitHub 由来）。`area:qc-*` の一覧・定義は `docs/linear-conventions.md` §13、
 ラベルの正典定義・移行ルールは同 §4。
 
-**状態ライフサイクル**: Backlog → Todo → In Progress → In Review → Done
+**状態ライフサイクル**: Backlog → Todo → In Progress → In Review → Merged → Done
 （中止は Canceled、重複は Duplicate）。ブランチ作成・Draft PR で In Progress / In Review へ、
-**PR マージは In Review で止め**、検証メモ記載後に Done へ明示遷移する（自動 Done に
-しない。`docs/linear-conventions.md` §7.1.3）。設計層（`agent:claude-design/review`）と
+**PR マージで Merged へ**（自動 Done にしない。Merged 状態が未整備の間は In Review で代用）、
+検証メモ記載後に Done へ明示遷移する（`docs/linear-conventions.md` §7.1.3）。人間ゲート課題は
+In Review / Merged に置かず Todo で人間の着手を待ち、`type:tracking` は子完了まで In Progress を
+維持する（同 §3.1）。設計層（`agent:claude-design/review`）と
 人間ゲート（`gate:human-required`）が両方絡む Issue は原則 2 件に分離する（§7.1）。
 
 **週次監査**: Linear の recurring issue `[Recurring] Linear control tower audit — QC_Compass`
@@ -263,7 +265,7 @@ routing / handoff のみを対象とし、repo docs の仕様本文は書き換�
   内容が変わる場合（いずれも方針変更は人間確認）。進捗・完了状態は書かず Linear に置く。
 - **`README.md`**: 原則として更新先にしない。簡潔なプロジェクト紹介と各正典へのリンクに
   留め、進捗表・TODO・状態セクションを置かない（状態は Linear）。
-- 完了タスクは Linear issue を **Done** に遷移させ、検証メモを残す（PR マージは In Review
+- 完了タスクは Linear issue を **Done** に遷移させ、検証メモを残す（PR マージは Merged
   止め。§6.1.2）。GitHub ミラーがある場合のみ PR 本文に `Fixes #N`、参照のみは `Refs #N`
   を併記する（人間ゲート / 検証メモ待ちは `Fixes #` を使わない。§7.1.3）。
 - 上記の判断結果は PR 本文の `## Documentation impact` 欄に必ず記載し、更新しなかった
