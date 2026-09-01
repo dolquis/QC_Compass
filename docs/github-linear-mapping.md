@@ -36,7 +36,7 @@ status: "rules"
   `Fixes #<N>`（完了）/ `Refs #<N>`（参照）を併記する。**`gate:human-required` / 検証メモ待ちの Issue では
   `Fixes #` を使わず `Refs #<N>` 等の非クローズ参照にする**（`linear-conventions.md` §7.1.3）。
 - **状態遷移**: ブランチ作成・着手で In Progress、Draft PR 提出で In Review。**PR マージで Merged へ
-  （自動 Done にしない。Merged 状態が未整備の間は In Review で代用）**、Done は検証メモ記載後に
+  （自動 Done にしない）**、Done は検証メモ記載後に
   Claude / 人間が明示遷移する。
 - **GitHub Issue ミラー**: 外部可視性が必要なときだけ作成し、Linear 側に `Migrated` ラベル＋GitHub link を
   付けて**双方向リンク**にする。現状ミラーは未作成（必要時に追加）。
