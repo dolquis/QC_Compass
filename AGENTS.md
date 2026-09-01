@@ -239,13 +239,13 @@ Dependabot PR の auto-merge は使用しない。
 
 **状態ライフサイクル**: Backlog → Todo → In Progress → In Review → Merged → Done
 （中止は Canceled、重複は Duplicate）。ブランチ作成・Draft PR で In Progress / In Review へ、
-**PR マージで Merged へ**（自動 Done にしない。Merged 状態が未整備の間は In Review で代用）、
+**PR マージで Merged へ**（自動 Done にしない）、
 検証メモ記載後に Done へ明示遷移する（`docs/linear-conventions.md` §7.1.3）。人間ゲート課題は
 In Review / Merged に置かず Todo で人間の着手を待ち、`type:tracking` は子完了まで In Progress を
 維持する（同 §3.1）。設計層（`agent:claude-design/review`）と
 人間ゲート（`gate:human-required`）が両方絡む Issue は原則 2 件に分離する（§7.1）。
 
-**記録の鮮度**: Done / Canceled へ遷移させたセッションは、同じセッションで親 tracking と Project の `## Next AI Tasks` も更新する。description には Linear の状態から導出できる記述（状態名・残件数・「〜待ち」）を書かず、現在は Linear の生データに語らせる（`docs/linear-conventions.md` §7.2）。
+**記録の鮮度**: description には Linear の状態から導出できる記述（状態名・残件数・「〜待ち」）を書かず、現在は Linear の生データに語らせる。状態依存の記録（Current focus / Next AI Tasks / Next checkpoint）は日付つきの器へ置く。Project は **Project Status Update**（14 日に 1 本以上、3 節そろえる）に置く。tracking Issue は `Status snapshot YYYY-MM-DD` 見出しのコメントに置く（`docs/linear-conventions.md` §7.2 / §12）。
 
 **週次監査**: Linear の recurring issue `[Recurring] Linear control tower audit — QC_Compass`
 で、project / repo / area / agent ラベル欠落、`Migrated` issue の GitHub link 欠落、
