@@ -245,7 +245,7 @@ In Review / Merged に置かず Todo で人間の着手を待ち、`type:trackin
 維持する（同 §3.1）。設計層（`agent:claude-design/review`）と
 人間ゲート（`gate:human-required`）が両方絡む Issue は原則 2 件に分離する（§7.1）。
 
-**記録の鮮度**: Done / Canceled へ遷移させたセッションは、同じセッションで親 tracking と Project の `## Next AI Tasks` も更新する。description には Linear の状態から導出できる記述（状態名・残件数・「〜待ち」）を書かず、現在は Linear の生データに語らせる（`docs/linear-conventions.md` §7.2）。
+**記録の鮮度**: description には Linear の状態から導出できる記述（状態名・残件数・「〜待ち」）を書かず、現在は Linear の生データに語らせる。状態依存の記録（Current focus / Next AI Tasks / Next checkpoint）は日付つきの器へ置く。Project は **Project Status Update**（14 日に 1 本以上、3 節そろえる）に置く。tracking Issue は `Status snapshot YYYY-MM-DD` 見出しのコメントに置く（`docs/linear-conventions.md` §7.2 / §12）。
 
 **週次監査**: Linear の recurring issue `[Recurring] Linear control tower audit — QC_Compass`
 で、project / repo / area / agent ラベル欠落、`Migrated` issue の GitHub link 欠落、
