@@ -130,8 +130,9 @@ push トリガーは `main` に限定する。全ワークフローに concurren
 - **`main` へ直接 push / force push**。
 - **`docs/linear-conventions.md` の共有コア（§1〜§12）**: origin（`dolquis/agent-ops`）の
   ベンダリングコピー。書き換えてよいのは §13 Project Delta のみ。
-- **共有スキル本文**（`.claude/skills/` / `.agents/skills/` の共有 4 スキル）: origin は
-  `dolquis/agent-ops`。本 repo では本文を直接編集しない（改訂は origin 側で行い伝播）。
+- **共有スキル本文**（`.claude/skills/` / `.agents/skills/` のうち
+  `dolquis/agent-ops` からベンダリングしたもの）: 本 repo では本文と `references/` を
+  直接編集しない（改訂は origin 側で行い伝播）。
 - 依頼範囲外のリファクタリング・大規模自動生成・生成物やローカルキャッシュの混入。
 - **外部通信を発生させるコード**（CDN 参照・外部フォント・外部 API・アクセス解析）。
 - `dangerouslySetInnerHTML` の使用（原則禁止。技術仕様書 19.2）と、教材からの任意
@@ -352,10 +353,11 @@ Codex CLI は `.agents/skills/`、Claude Code は `.claude/skills/` を参照す
 本文 / 参照を変更したら、もう片方も同じ PR で更新する。ただし Claude Code 固有の
 `allowed-tools:` などフロントマターの差異はミラー対象外（各ハーネス向けの意図的非対称）。
 
-現在は共有スキル 4 種（`japanese-tech-writing` / `argument-gap-edit` /
-`japanese-doc-workflow` / `doc-coauthoring`）をベンダリング済み。いずれも
-`dolquis/agent-ops` を origin とし、**本 repo では本文を直接編集しない**（改訂は origin
-側で行い伝播する）。`doc-coauthoring` は **Claude 専用**スキルで `.claude/skills/` のみに
+共有スキルは `dolquis/agent-ops` からベンダリングし、**本 repo では本文と
+`references/` を直接編集しない**（改訂は origin 側で行い伝播する）。対象は origin の
+`scripts/shared-skills.txt` が定める。再配布は `scripts/vendor-shared-skills.sh --force
+--skill <name> <この repo>`、乖離の検出は同スクリプトの `--check` を使う。
+`doc-coauthoring` は **Claude 専用**スキルで `.claude/skills/` のみに
 置く（Codex の `.agents/skills/` には無い。意図的非対称であり更新漏れではない）。
 
 QC Compass ドメインのスキル（統計計算の実装・レビュー用、コンテンツ原稿生成用など）は
