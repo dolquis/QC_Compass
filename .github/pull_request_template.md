@@ -20,33 +20,24 @@
 ### Out of scope
 -
 
-## Canonical docs read
+## Canonical references read
 
-- [ ] `AGENTS.md`
-- [ ] `docs/project/requirements.md`
-- [ ] `docs/project/technical-spec.md`
-- [ ] `docs/project/tone-humor-policy.md`（コンテンツ変更時）
-- [ ] `docs/HUMAN_GATES.md`
-- [ ] `docs/linear-conventions.md`
+<!-- 実際に参照した要件 ID、ADR、設計 spec、節を列挙。不要だった正典は全文読込せず N/A 理由を記載 -->
+
+- References:
+- N/A:
 
 ## Validation
 
-<!-- 実行したコマンドと結果。実行できなかったテスト・検証は明記する -->
+<!-- 実行したコマンドと結果。未実施、失敗、既存失敗は理由と影響範囲を記載する -->
 
 ```text
-pnpm lint:docs         →
-pnpm validate:content  →   (content-schema 実体化後)
-pnpm test              →   (実装フェーズ以降)
-pnpm test:numerical    →   (ゴールデンテスト対象の変更時)
+<command> → <result>
 ```
 
-- [ ] Docs lint（`pnpm lint:docs`）
-- [ ] Content schema / 品質ゲート（`pnpm validate:content`。未実体化中は N/A）
-- [ ] Unit tests（`pnpm test`。未実体化中は N/A）
-- [ ] Numerical golden tests（`pnpm test:numerical`。数値計算変更時）
+- Not run / reason / impact:
 - [ ] 外部通信ゼロの確認（ネットワーク監視 / コード検査。該当変更時）
-- [ ] Manual self-review（`AGENTS.md` §6.1）
-- [ ] Not applicable, docs only
+- [ ] セルフレビュー実施（`AGENTS.md` の「検証とセルフレビュー」）
 
 ## Documentation impact
 

@@ -42,14 +42,27 @@ docs/                    正典ドキュメント（企画・要件・技術仕�
 
 ## 開発セットアップ
 
-前提: Node.js 24 LTS、pnpm 10.33.0。ローカルと CI は `.node-version` を参照します。
+前提: Node.js 24 LTS、pnpm 10.33.0。ローカルと CI は `.node-version` を参照します。本節は `AGENTS.md` の「検証とセルフレビュー」から参照されます。
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm lint:docs            # 日本語ドキュメント lint（textlint + prh）
+pnpm lint            # ESLint（依存方向の禁止を含む）
+pnpm lint:docs       # 日本語ドキュメント lint（textlint + prh）。自動修正は lint:docs:fix
+pnpm typecheck       # 全 workspace の TypeScript 検査
+pnpm test            # 全 workspace の Vitest
+pnpm test:coverage   # 全 workspace と scripts の V8 coverage
+pnpm test:performance # analysis-core の 50,000 行性能ガードと傾向観測ベンチマーク
+pnpm test:e2e        # Playwright E2E（Chrome / Edge、外部通信ゼロ検査）
 pnpm check:external-urls # 実行時ソースの外部 URL 検査
-pnpm test:e2e            # Chrome / Edge のローカル E2E
+pnpm validate:content # コンテンツスキーマ検証・品質ゲート
+pnpm test:numerical  # Excel / R / NIST 基準値によるゴールデンテスト
+python3 scripts/docs-lint.py --baseline .docs-lint-baseline.json   # 文書の状態語・参照検査
+python3 scripts/check_agent_instruction_size.py                     # AGENTS.md の予算検査
 ```
+
+`.pre-commit-config.yaml` は gitleaks、typos（`_typos.toml`）、共通フック、textlint を定義します。`pre-commit install` 後は commit 時に自動実行され、`pre-commit run --all-files` で全ファイルを検査します。`docs/linear-conventions.md`（vendored 共有コア）、共有スキル、`docs/project/reference/`（原文保全）は整形フックの対象外です。
+
+CI は `.github/workflows/` の 3 本です。`ci.yml` は lint / typecheck / V8 coverage / 性能測定（500 ms の回帰ガード。ベンチマーク値は傾向観測のログのみ）/ validate:content / test:numerical と Chrome / Edge の Playwright E2E（失敗時は trace を artifact 保存）、`docs.yml` は textlint + prh、typos、docs-lint、AGENTS.md 予算検査、`gitleaks.yml` は秘密情報スキャンを実行します。push トリガーは `main` に限定し、全ワークフローに concurrency と timeout-minutes を設定します。
 
 ## PC 版のビルドと起動
 

@@ -9,7 +9,7 @@
 | `visual/` | 画面差分 |
 | `performance/` | 性能試験（NFR-PER-*） |
 
-## ゴールデンテスト方針（AGENTS.md §4.3）
+## ゴールデンテスト方針（AGENTS.md「実装上の不変条件」）
 
 書式・出所の記録規則・許容誤差の決め方・ランナー仕様の正典は
 **`docs/design/s0-d3-golden-test-spec.md`**（S0-D3）。運用の入口は `golden/README.md`。

@@ -20,7 +20,7 @@ pnpm --filter @qc-compass/analysis-core test
 pnpm test:numerical
 ```
 
-制約（AGENTS.md §4.3 / §5）:
+制約（AGENTS.md「実装上の不変条件」）:
 
 - **テストファースト**: 実装前に Excel / R / NIST 由来の期待値 JSON を `tests/golden/` に
   用意し、ゴールデンテスト通過を受入条件とする。
