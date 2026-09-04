@@ -11,7 +11,7 @@ status: "living"
 ## 1. 本書の位置づけ
 
 本書は、技術仕様書 24.3 のスプリント計画を、Linear Issue へ落とせる粒度まで分解し、着手順と依存関係を示す設計文書である。
-分解の単位は「1 Issue = 1 ブランチ = 1 Draft PR」で回せる大きさに揃えた（`AGENTS.md` §6）。
+分解の単位は「1 Issue = 1 ブランチ = 1 Draft PR」で回せる大きさに揃えた（`AGENTS.md`「Linear・ブランチ・PR」）。
 
 各タスクを次の 4 種別に区別する。
 
@@ -21,7 +21,7 @@ status: "living"
 - **レビュー**：成果物の独立チェックと監査（`agent:claude-review`）。
 
 本書には状態、進捗、優先度、担当の割り当てを書かない。
-それらの正典は Linear（project **QC Compass / Interactive QC Analysis MVP**）であり、本書は順序と依存だけを扱う（`AGENTS.md` §6.1.2）。
+それらの正典は Linear（project **QC Compass / Interactive QC Analysis MVP**）であり、本書は順序と依存だけを扱う（`AGENTS.md`「Linear・ブランチ・PR」）。
 要件そのものの正典は `docs/project/requirements.md`、技術構成の正典は `docs/project/technical-spec.md` であり、本書はその二つを参照するだけで再定義しない。
 
 ## 2. 起点
@@ -86,7 +86,7 @@ graph TD
 | S0-H1 | 人間 | Linear GitHub 連携の遷移先確認、推奨ビュー作成、ブランチ保護設定 | なし | Linear DEV-626、`linear-conventions.md` §7.1.3 / §10 | qc-base |
 | S0-D1 | 設計 | データ契約 spec：コンテンツスキーマ v0（Method / Lesson）と `analysis-core` の `AnalysisResult<T>`、警告とエラーコード体系、Excel 互換モードの表現、Web Worker 境界のシリアライズ可能な型 | なし | 技術仕様書 7.2〜7.5 / 9.1 / 10.2 / 22.3、要件 8.1 | qc-analysis, qc-content, claude-design |
 | S0-D2 | 設計 | 実行基盤 spec：`serve-local.mjs`（固定ポート、ヘッダーと CSP、パストラバーサル防止、ポート使用中の挙動）、`dist/desktop` レイアウト、`VERSION.json`、UI シェル最小構成と状態分割 | なし | 技術仕様書 15.1〜15.2 / 17.1 / 21.2 / 21.5 / 12.4、FR-LOC-001〜003 | qc-dist, qc-app, claude-design |
-| S0-D3 | 設計 | ゴールデンテスト基盤 spec：`tests/golden/` の構成、入力 CSV と期待値 JSON のスキーマ、許容誤差の書式、出所（NIST StRD / R / Excel）の記録規則、`test:numerical` ランナー仕様 | S0-D1 | `AGENTS.md` §4.3、技術仕様書 20.3 | qc-eval, claude-design |
+| S0-D3 | 設計 | ゴールデンテスト基盤 spec：`tests/golden/` の構成、入力 CSV と期待値 JSON のスキーマ、許容誤差の書式、出所（NIST StRD / R / Excel）の記録規則、`test:numerical` ランナー仕様 | S0-D1 | `AGENTS.md`「実装上の不変条件」、技術仕様書 20.3 | qc-eval, claude-design |
 | S0-I1 | 実装 | monorepo scaffold：3 パッケージの `package.json` と `tsconfig`、Vite、Vitest、ルートスクリプト（`validate:content` / `test` / `test:numerical` / `build:desktop` / `serve:local`）定義、CI の dormant guard 解除、依存バージョン固定 | S0-D2 | 技術仕様書 5章 / 21.1 / 3.2、ADR-009 | qc-base, codex-impl |
 | S0-I2 | 実装 | `content-schema` の Zod スキーマと `validate-content.mjs`：品質ゲート 13 項目の検査 | S0-D1, S0-I1 | 技術仕様書 7.5、トーン方針書 9 章 / 14 章 | qc-content, codex-impl |
 | S0-I3 | 実装 | `analysis-core` 骨格と平均、中央値、標準偏差（Welford 法）、対応するゴールデンテスト | S0-D1, S0-D3, S0-I1 | 技術仕様書 9.1 / 9.3、要件 9.1 | qc-analysis, codex-impl |
@@ -126,7 +126,7 @@ graph TD
 | S1-D2 | 設計 | 教材テンプレート spec：トーン方針書 5 章の 10 ブロック構成を `InteractiveLesson` 型へ写し、`observations` と `pitfalls` のルール表現を確定する | S0-D1 | トーン方針書 5章、要件 8.2、FR-LAB-001 | qc-content, claude-design |
 | S1-D3 | 設計 | Excel 工房のデータモデル spec：`ExcelSupport`、バージョン別代替、可視セルコピー手順、Excel 永続版の分類方法（OD-009 の決定案） | S0-D1 | 要件 7.7、技術仕様書 7.2、OD-009 | qc-excel, claude-design |
 | S1-D4 | 設計 | 分布可視化 spec：ECharts のバンドル同梱方針、ヒストグラムと箱ひげ図の描画契約、規格線と ±nσ 帯のオーバーレイ、グラフの要約文と表形式代替、S2-I3 との責務境界 | S1-D1 | 技術仕様書 11.1〜11.5 / 18.1、要件 9.2 / 14.6、FR-COM-003 | qc-app, claude-design |
-| S1-H1 | 人間 | Excel 実機での期待値採取：分位数、パーセンタイル、標準偏差の Excel 出力を記録し、定義差を文書化する | S1-D1 | `AGENTS.md` §4.3、要件 14.2、ADR-006 | qc-eval |
+| S1-H1 | 人間 | Excel 実機での期待値採取：分位数、パーセンタイル、標準偏差の Excel 出力を記録し、定義差を文書化する | S1-D1 | `AGENTS.md`「実装上の不変条件」、要件 14.2、ADR-006 | qc-eval |
 | S1-I1 | 実装 | 記述統計コア（分位数、IQR、MAD、変動係数、歪度、尖度、最頻値、ヒストグラムのビン境界）とゴールデンテスト | S1-D1, S1-H1 | 要件 9.1、技術仕様書 20.2 | qc-analysis, codex-impl |
 | S1-I2 | 実装 | 落とし穴ラボの共通機構：外れ値の追加と削除、標本数変更、分布切替、時系列シャッフル、結論反転の通知 | S1-D2, S0-I5 | FR-PIT-001〜009 | qc-app, codex-impl |
 | S1-I3 | 実装 | 教材 4 本：標準偏差と IQR、±nσ の理論包含率と実測包含率、パーセンタイルと一定割合除外、平均と中央値の拡張 | S1-D2, S1-I1, S1-I2, S1-I5 | 要件 8.4、企画書 14章 フェーズ1 | qc-content, codex-impl |
@@ -182,7 +182,7 @@ ECharts の導入と共通の描画ラッパーは S1-I5 へ移し、S2-I3 に�
 | S4-D1 | 設計 | 回帰エンジン spec：QR 分解を基本とし条件数悪化時に SVD へフォールバックする判定、定数列と完全共線性と自由度不足の事前検出、出力 22 項目、診断 8 項目 | S1-D1 | 技術仕様書 9.4、要件 9.3 | qc-analysis, claude-design |
 | S4-D2 | 設計 | Excel 分析ツール の回帰出力表との対応 spec：項目名の対応表、`LINEST` の戻り値との対応、表示桁差の扱い | S4-D1 | 技術仕様書 9.4、FR-ADV-003 / FR-ADV-015、要件 9.7 | qc-excel, claude-design |
 | S4-D3 | 設計 | Web Worker 化 spec：メッセージ API、`jobId` によるキャンセル、最新リクエスト以外を反映しない規則 | S4-D1 | 技術仕様書 10.1〜10.3、NFR-PER-008 | qc-analysis, claude-design |
-| S4-H1 | 人間 | Excel 分析ツール 実機での回帰出力採取：係数、標準誤差、t 値、P 値、信頼区間、分散分析表を期待値として記録する | S4-D2 | `AGENTS.md` §4.3、要件 14.2 | qc-eval |
+| S4-H1 | 人間 | Excel 分析ツール 実機での回帰出力採取：係数、標準誤差、t 値、P 値、信頼区間、分散分析表を期待値として記録する | S4-D2 | `AGENTS.md`「実装上の不変条件」、要件 14.2 | qc-eval |
 | S4-I1 | 実装 | 回帰コアと必須テスト 13 ケースのゴールデンテスト | S4-D1, S4-H1 | 技術仕様書 20.4 | qc-analysis, codex-impl |
 | S4-I2 | 実装 | Web Worker 化（Comlink）とキャンセル | S4-D3, S4-I1 | 技術仕様書 10章 | qc-analysis, codex-impl |
 | S4-I3 | 実装 | 回帰教材と Excel 出力表の連動 UI：出力セル選択に対応するグラフ上の意味を表示する | S4-D2, S4-I1 | UC-04、FR-ADV-002〜003 / FR-ADV-006 | qc-app, codex-impl |
@@ -238,8 +238,8 @@ S7 と S8 は S6 完了後に着手するため、本書では境界と人間ゲ
 | ID | 種別 | タスク | 根拠 |
 |---|---|---|---|
 | X1 | レビュー | 週次の Linear 管制塔監査 | Linear DEV-621、`linear-conventions.md` §11 |
-| X2 | 設計 | 新しい技術判断の ADR 化（`docs/decisions/`）と正典 4 文書への反映 | `AGENTS.md` §6.2、技術仕様書 25章 |
-| X3 | レビュー | 各 PR でのセルフレビューと、スコープ外で見つけた問題の Linear 起票 | `AGENTS.md` §6.1 / §6.1.1 |
+| X2 | 設計 | 新しい技術判断の ADR 化（`docs/decisions/`）と正典 4 文書への反映 | `AGENTS.md`「実装上の不変条件」、技術仕様書 25章 |
+| X3 | レビュー | 各 PR でのセルフレビューと、スコープ外で見つけた問題の Linear 起票 | `AGENTS.md`「検証とセルフレビュー」「Linear・ブランチ・PR」 |
 
 ## 14. 依存の急所
 
@@ -263,7 +263,7 @@ S1 以降の UI 実装は、この非同期クライアントを経由して計�
 教材を先に書いてから可視化を足すと、観察ポイントと壊してみる操作の記述を全面的に書き直すことになる。
 
 **ゴールデンテストの期待値は実装より先に必要である。**
-`AGENTS.md` §4.3 は、実装 Issue の受入条件を「このテストを通すこと」で渡すと定めている。
+`AGENTS.md`「実装上の不変条件」 は、実装 Issue の受入条件を「このテストを通すこと」で渡すと定めている。
 したがって期待値 JSON の作成タスク（S0-D3、S1-H1、S4-H1）は、対応する実装タスクの直前ではなく上流に置く。
 
 **Excel 互換定義の期待値は AI セッションでは採取できない。**

@@ -17,7 +17,7 @@ status: "living"
 
 要件の正典は `docs/project/requirements.md`、技術構成の正典は `docs/project/technical-spec.md` であり、本書は両者を参照して**決定を追加するだけ**で再定義しない。
 本書が決めるのは、正典が「例」「案」「方針」として示した箇所のうち、実装が一意に決まらない部分である。
-進捗と状態は書かない（正典は Linear。`AGENTS.md` §6.1.2）。
+進捗と状態は書かない（正典は Linear。`AGENTS.md`「Linear・ブランチ・PR」）。
 
 ## 2. スコープ
 

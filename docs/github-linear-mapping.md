@@ -50,7 +50,7 @@ status: "rules"
 規約どおりでない対応**だけ**を記録する。規約どおりの対応（Linear 自動命名ブランチ + `DEV-<番号>` 記載
 PR）は記録しない。
 
-### 2.1 セッション指定ブランチ（Linear 自動命名の例外。`AGENTS.md` §6）
+### 2.1 セッション指定ブランチ（Linear 自動命名の例外。`AGENTS.md`「Linear・ブランチ・PR」）
 
 | Linear | ブランチ | PR |
 |---|---|---|
@@ -65,7 +65,7 @@ PR）は記録しない。
 
 > 注: PR #38 は 2026-08-04 の Linear 棚卸しセッション（オーナー承認）による小修正バッチで、
 > DEV-672 / DEV-712 / DEV-717 の Low 優先度 3 件を 1 Draft PR に束ねた
-> （`AGENTS.md` §6「1 Issue = 1 PR」原則の例外として記録）。
+> （`AGENTS.md`「Linear・ブランチ・PR」「1 Issue = 1 PR」原則の例外として記録）。
 
 ### 2.2 Linear Issue を持たない PR
 

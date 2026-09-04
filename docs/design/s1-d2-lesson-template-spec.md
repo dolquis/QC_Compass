@@ -18,7 +18,7 @@ S1-I3（教材 4 本、DEV-701）は本書のテンプレートに沿って原�
 
 要件の正典は `docs/project/requirements.md`（8.2、8.3、FR-LAB、FR-PIT）、トーンの正典は `docs/project/tone-humor-policy.md`（5 章、7 章、9 章、16 章）、技術構成の正典は `docs/project/technical-spec.md`（11.3）、データ契約の正典は `docs/design/data-contract.md`（S0-D1、4.4 から 4.6）である。
 記述が食い違う場合は正典が優先し、本書を直す。
-進捗と状態は書かない（正典は Linear。`AGENTS.md` §6.1.2）。
+進捗と状態は書かない（正典は Linear。`AGENTS.md`「Linear・ブランチ・PR」）。
 
 S0 は教材 1 本（`content/lessons/mean-vs-median.md`）を通して型を動かしたところまでである。
 本書はその 1 本を一般化し、4 本目まで書いても型を足さずに済む状態にする。

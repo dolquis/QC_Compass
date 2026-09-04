@@ -19,7 +19,7 @@ S1-D4（分布可視化 spec、DEV-696）はビン境界と分位数の責務境
 
 要件の正典は `docs/project/requirements.md`（9.1、9.2、OD-008）、技術構成の正典は `docs/project/technical-spec.md`（9.2、9.3、ADR-003、ADR-006）、データ契約の正典は `docs/design/data-contract.md`（S0-D1）、ゴールデンテストの正典は `docs/design/s0-d3-golden-test-spec.md`（S0-D3）である。
 記述が食い違う場合は正典が優先し、本書を直す。
-進捗と状態は書かない（正典は Linear。`AGENTS.md` §6.1.2）。
+進捗と状態は書かない（正典は Linear。`AGENTS.md`「Linear・ブランチ・PR」）。
 
 S0 で実装済みなのは件数、欠損数、合計、平均、中央値、最小、最大、レンジ、標本 / 母分散、標本 / 母標準偏差、IQR の 13 項目である（data-contract 6.7）。
 要件 9.1 が挙げる基本統計のうち、最頻値、Q1 と Q3 の個別値、任意パーセンタイル、MAD、変動係数、歪度、尖度が未実装であり、本書はその 7 種と、要件 9.2 のヒストグラムのビン算法を対象とする。

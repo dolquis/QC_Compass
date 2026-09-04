@@ -22,7 +22,7 @@ status: "living"
 
 要件の正典は `docs/project/requirements.md`、技術構成の正典は `docs/project/technical-spec.md` である。
 本書はその二つを実装可能な型まで具体化したものであり、記述が食い違う場合は正典が優先し、本書を直す。
-状態と進捗は Linear が正典であり、本書には書かない（`AGENTS.md` §6.1.2）。
+状態と進捗は Linear が正典であり、本書には書かない（`AGENTS.md`「Linear・ブランチ・PR」）。
 
 本書を直接の入力とする下流タスクは、S0-D3 ゴールデンテスト基盤 spec（DEV-646）、S0-I2 `content-schema` 実装（DEV-648）、S0-I3 `analysis-core` 骨格（DEV-649）である。
 各タスクの受入条件は 10 章にまとめた。
