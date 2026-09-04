@@ -7,8 +7,8 @@
 安全・品質ゲート、コンテンツ制作パイプライン、スキル構成）はすべて **`AGENTS.md`** に
 集約しています。作業前に必ず `AGENTS.md` と `docs/project/requirements.md` を読んでください。
 
-セルフレビュー手順は `AGENTS.md` §6.1 が唯一の正です。重複定義を避けるため、本ファイルには
-手順を再掲しません。
+repo 固有のセルフレビュー項目と検証コマンドは `AGENTS.md` §6.1 を正典とし、共通手順は
+`pre-pr-self-review` Skill に置きます。重複定義を避けるため、本ファイルには手順を再掲しません。
 
 ## 役割分担
 
@@ -31,9 +31,10 @@ project **QC Compass / Interactive QC Analysis MVP**）です。要件・技術�
 - `docs/HUMAN_GATES.md` に挙げた領域（LICENSE 正式決定・コンテンツ統計正しさの最終レビュー・
   職場由来情報の取り込み・iOS 実機検証・社内配布方式・ホスティング公開・Codex 実行許可）は
   断定せず、`gate:human-required` として人間確認に回す。
-- `docs/linear-conventions.md` の共有コア（§1〜§12）と共有スキル 4 種の本文は origin
-  （`dolquis/agent-ops`）のベンダリングコピー。**この repo で直接編集しない**（書き換えてよいのは
-  linear-conventions の §13 Project Delta のみ）。
+- `docs/linear-conventions.md` の共有コア（§1〜§12）と、`dolquis/agent-ops` から
+  ベンダリングした共有スキルの本文・`references/` は origin のコピー。
+  **この repo で直接編集しない**（書き換えてよいのは linear-conventions の
+  §13 Project Delta のみ）。
 - Codex への assign / delegate / mention は行わない（実行は人間 lead の明示許可のみ。正典は
   `docs/linear-conventions.md` §2.1）。
 - アーキテクチャ制約: 統計・QC 計算は `packages/analysis-core`（React / DOM 非依存。
