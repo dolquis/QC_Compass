@@ -1,0 +1,18 @@
+{
+  "status": {
+    "AGENTS.md": 2,
+    "docs/HUMAN_GATES.md": 4,
+    "docs/design/data-contract.md": 8,
+    "docs/design/s0-d2-runtime-foundation-spec.md": 2,
+    "docs/design/s0-d3-golden-test-spec.md": 3,
+    "docs/design/s1-d1-descriptive-api-spec.md": 6,
+    "docs/design/s1-d2-lesson-template-spec.md": 2,
+    "docs/design/s1-d3-excel-workshop-spec.md": 2,
+    "docs/design/s1-d4-distribution-chart-spec.md": 3,
+    "docs/design/task-breakdown.md": 3,
+    "docs/github-linear-mapping.md": 1,
+    "docs/project/proposal.md": 3,
+    "docs/project/requirements.md": 4,
+    "docs/project/technical-spec.md": 3
+  }
+}

@@ -711,7 +711,7 @@ export interface DescriptiveSummary {
 ```
 
 `mode` だけが配列であり、他は `number | null` である。
-S0 の `containsNonFiniteSummary` は全フィールドが数値であることを前提に `Object.values` を走査しているため、配列の要素まで検査するよう直す必要がある（`descriptive.ts:380`）。
+S0 の `containsNonFiniteSummary` は全フィールドが数値であることを前提に `Object.values` を走査しているため、配列の要素まで検査するよう直す必要がある（`descriptive.ts` の `containsNonFiniteSummary`）。
 
 未実装の統計量を型に置いて `null` を返す方式は、S0 と同じく採らない（data-contract 6.7）。
 `null` の意味は「このデータでは定義されない」に限る。
@@ -900,7 +900,7 @@ S0-D3 5.6 は、S1-D1 が `pending` のゴールデンケースを置き、S1-H1
 - ワークスペース JSON は未実装のため影響しない（S5-D2）。
 
 あわせて、data-contract 2 章にあった「本書 0.1-draft から 0.3-draft に対応する値はいずれも `"0.1"` である」という記述を `"0"` へ直した。
-実装（`packages/analysis-core/src/contracts.ts:173`）は `"0"` であり、文書の記述と食い違っていたためである。
+実装（`packages/analysis-core/src/contracts.ts`）は `"0"` であり、文書の記述と食い違っていたためである。
 S0 の範囲で生じた記述の誤りであり、本書と同じ変更で文書側を実装に合わせた。
 
 ### 12.2 data-contract への差分
