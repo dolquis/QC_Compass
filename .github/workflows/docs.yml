@@ -72,3 +72,9 @@ jobs:
       - name: textlint
         if: github.event_name != 'pull_request' || steps.detect.outputs.changed == 'true'
         run: pnpm lint:docs
+
+      # docs-lint（dolquis/agent-ops origin のベンダリングコピー）。textlint と違って
+      # repo 全体を走査するため差分ゲートを掛けない（走査は git ls-files で数秒）。
+      # 判定はベースライン比較で、既存の findings は凍結して増加だけを止める。
+      - name: docs-lint (baseline ratchet)
+        run: python3 scripts/docs-lint.py --baseline .docs-lint-baseline.json

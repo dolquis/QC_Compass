@@ -40,6 +40,8 @@ project **QC Compass / Interactive QC Analysis MVP**）です。要件・技術�
   ADR-003）、UI（`apps/web`）は統計式を直接実装しない（技術仕様書 6.2）。外部通信ゼロ
   （CDN・外部 API・アクセス解析の禁止）。`dangerouslySetInnerHTML` 原則禁止。統計計算は
   ゴールデンテストを先に用意するテストファースト（`AGENTS.md` §4.3）。
+- repo docs は「定義」だけを持ち、状態語・進捗表・行番号参照を書かない（`AGENTS.md` §6.3）。
+  docs を変更したら `python3 scripts/docs-lint.py --baseline .docs-lint-baseline.json` を実行する。
 - コンテンツ原稿の生成・レビューでは `docs/project/tone-humor-policy.md` を必須参照とする
   （三層タイトル・`humorLevel` 0〜4・MVP 架空組織 3 つの制限・レビューチェックリスト 16 章）。
 

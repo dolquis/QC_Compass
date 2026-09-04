@@ -180,6 +180,12 @@ Dependabot PR の auto-merge は使用しない。
 7. コンテンツ（教材原稿・UI テキスト）を追加・変更した場合は、
    `docs/project/tone-humor-policy.md` 16 章のレビューチェックリストに適合しているか
    確認する（三層タイトル・`humorLevel`・正式用語併記・断定表現の回避）。
+8. `README.md` / `AGENTS.md` / `CLAUDE.md` / `docs/` を変更した場合は docs-lint を実行し、
+   ベースラインからの増加がないことを確認する（規則は §6.3）。
+
+   ```bash
+   python3 scripts/docs-lint.py --baseline .docs-lint-baseline.json
+   ```
 
 セルフレビューで問題が見つかった場合は、プッシュ前に修正すること。検出した P1 / P2 は
 当該変更のスコープ内であれば本 PR で修正する。**スコープ外で当該セッション内に修正しない
@@ -272,6 +278,36 @@ routing / handoff のみを対象とし、repo docs の仕様本文は書き換�
   を併記する（人間ゲート / 検証メモ待ちは `Fixes #` を使わない。§7.1.3）。
 - 上記の判断結果は PR 本文の `## Documentation impact` 欄に必ず記載し、更新しなかった
   場合はその理由も書く。
+
+---
+
+### 6.3 状態語・実体参照・正典重複の禁止
+
+`README.md` / `AGENTS.md` / `CLAUDE.md` / `docs/` 全般に適用する。何がどこの正典かは §3 と
+§6.2 が持ち、状態・進捗・優先度の正典は Linear である（§6.1.2）。
+
+次の書き方をしない。
+
+- **見出しで状態を主張しない**。地の文は日付を伴えば記録として読まれるが、見出しは骨格で
+  拾い読みの対象であり、日付を添える余地がない。`✅ 完了` `（未着手）` はどちらも書かない。
+- **状態語**を地の文に書かない。Linear から導出できるものは定義文へ言い換える。語彙は
+  `python3 scripts/docs-lint.py --print-words` で得る（どこにも書き写さない）。
+- **進捗表・課題一覧**を README / `docs/` / Issue / PR 本文に作らない。トラッカーは Linear だけである。
+- **行番号・実測件数**をコード参照に書かない。ファイル名・型名・関数名までに留める。行番号は
+  リファクタで即座に陳腐化する。
+- ある文書が別の文書を「正典」と宣言したら、参照される側にも「本節は X から参照される」の
+  1 行を置く。片方向の宣言は参照先の変更に追随しない。
+- 更新しない前提のスナップショット文書をそのまま残さない。`docs/archive/` へ移すか、先頭に
+  `<!-- lint:allow-file heading-state,status -->` を置いて記録であることを宣言する。
+
+検査は `python3 scripts/docs-lint.py`。`scripts/docs-lint.py` は `dolquis/agent-ops` を origin と
+するベンダリングコピーで、**この repo で編集しない**（変更は origin で行い配布し直す）。手順は
+`doc-governance` スキルにある。既存の HEURISTIC 指摘は `.docs-lint-baseline.json` で凍結して
+あり、CI とセルフレビューでは増加だけを止める。
+
+```bash
+python3 scripts/docs-lint.py --baseline .docs-lint-baseline.json
+```
 
 ---
 
