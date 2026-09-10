@@ -2,6 +2,8 @@
 
 # CLAUDE.md — Claude Code 固有事項
 
+このファイルは Claude Code 固有事項だけを持つ。`AGENTS.md` の再読と要約の再掲をしない。
+
 repo 固有のセルフレビュー項目と検証コマンドは `AGENTS.md` の「検証とセルフレビュー」を正典とし、共通手順は `pre-pr-self-review` に置く。`dolquis/agent-ops` からベンダリングした共有 Skill の本文・`references/` は、この repo で直接編集しない。
 
 ## 役割分担
