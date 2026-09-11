@@ -34,6 +34,10 @@ desktop.ini
 *.pem
 *.key
 
+# --- Python bytecode（.claude/hooks/ にベンダリングしたフックがある） ---
+__pycache__/
+*.pyc
+
 # --- ログ・一時ファイル ---
 *.log
 tmp/
