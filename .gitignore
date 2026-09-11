@@ -40,3 +40,7 @@ tmp/
 
 # --- 業務由来データ（コミット禁止。サンプルは content/datasets/ に自作を置く） ---
 data/private/
+
+# --- Claude Code のローカル上書き（マシン固有。コミットしない） ---
+CLAUDE.local.md
+.claude/settings.local.json

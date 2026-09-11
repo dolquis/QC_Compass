@@ -87,6 +87,6 @@ QC Compass は、品質管理・Excel 分析の疑問を起点に指標・グラ
 ## 8. Human Gate と編集禁止対象
 
 - OSS ライセンス（HG-1）、コンテンツの統計的正しさ・トーン適合の最終レビュー（HG-2）、職場由来情報の取り込み（HG-3）、iOS 実機検証（HG-4）、社内配布（HG-5）、ホスティング公開（HG-6）、Codex 実行許可（HG-7）は `docs/HUMAN_GATES.md` の領域であり、AI 単独で確定しない。論点・選択肢・リスクまで整理し、`gate:human-required` で人間へ引き渡す。Human Gate の存在は PR 本文と Agent run report に明記する。
-- `docs/linear-conventions.md` の共有コア（§1〜§12）、`scripts/docs-lint.py`、`scripts/check_agent_instruction_size.py` とそのテスト、`dolquis/agent-ops` からベンダリングした共有 Skill の本文・`references/` をこの repo で直接編集しない。変更は origin で行い配布し直す。Project Delta、`.docs-lint.toml`、repo 所有のドメイン Skill は Issue の範囲で変更できる。
+- `docs/linear-conventions.md` の共有コア（§1〜§12）、`scripts/docs-lint.py`、`scripts/check_agent_instruction_size.py` とそのテスト、`.claude/hooks/post-edit-docs-lint.py`、`dolquis/agent-ops` からベンダリングした共有 Skill の本文・`references/` をこの repo で直接編集しない。変更は origin で行い配布し直す。Project Delta、`.docs-lint.toml`、repo 所有のドメイン Skill は Issue の範囲で変更できる。
 - repo 所有 Skill を追加または変更したら `.agents/skills/` と `.claude/skills/` を同じ PR で同期する。`doc-coauthoring` が Claude 側だけにある非対称は意図的である。
 - secret、credential、token、`.env`、生成物、ローカル設定、`.codegraph/`、`.serena/`、`.context-mode/`、`.ctx/`、`node_modules/`、`dist/`、キャッシュ、セッションログを編集・index・commit しない。ツールの設定やメモリにも secret、個人情報、絶対パス、一時的な障害状況を保存しない。
