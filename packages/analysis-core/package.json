@@ -14,7 +14,7 @@
     "test:coverage": "vitest run --coverage --coverage.reportsDirectory=../../coverage/analysis-core"
   },
   "devDependencies": {
-    "@types/node": "24.13.3",
+    "@types/node": "24.13.5",
     "@vitest/coverage-v8": "4.1.10",
     "typescript": "6.0.3",
     "vitest": "4.1.10"
